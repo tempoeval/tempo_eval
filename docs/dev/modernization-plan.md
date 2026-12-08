@@ -105,7 +105,7 @@ Status: v2 (revised after independent review, see §10)
 
 - `ci.yml` (push to dev/main/feature branches, PRs): `lint` (ruff check + format --check),
   `test` matrix ubuntu × {3.13, 3.14} required + 3.15 (`allow-prereleases`, `continue-on-error`)
-  + macos-latest × 3.13; `astral-sh/setup-uv` with cache, `uv sync --locked`,
+  (macOS was dropped later: runners are scarce and expensive); `astral-sh/setup-uv` with cache, `uv sync --locked`,
   `pytest -n auto --cov`, codecov upload (existing `CODECOV_TOKEN`); `docs` (sphinx build,
   warnings as errors where feasible); `build` (`uv build`, install wheel in clean venv, import
   smoke test, `twine check`). Concurrency groups cancel superseded runs.

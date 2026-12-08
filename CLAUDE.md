@@ -23,7 +23,7 @@ uv run tempo_eval -e MY_ESTIMATES -r MY_REFS     # evaluate user-provided JAMS i
 uv run convert2jams --help                       # convert txt/CSV/TSV/JSON tempo annotations to JAMS
 ```
 
-CI: `.github/workflows/ci.yml` (lint, tests on 3.13/3.14 + informational 3.15/macOS, golden, docs, build). Pushing workflow changes over HTTPS needs a token with `workflow` scope; SSH works.
+CI: `.github/workflows/ci.yml` (lint, tests on Ubuntu with 3.13/3.14 + informational 3.15; no macOS runners (scarce and expensive), golden, docs, build). Pushing workflow changes over HTTPS needs a token with `workflow` scope; SSH works.
 
 ## Golden (characterization) tests
 

@@ -38,7 +38,7 @@ jobs:
   test:
     name: test (py${{ matrix.python }}, ${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # 3.15 is a pre-release and macOS is a convenience check: informational only
+    # 3.15 is a pre-release: informational only
     continue-on-error: ${{ matrix.experimental }}
     timeout-minutes: 60
     strategy:
@@ -50,9 +50,6 @@ jobs:
         include:
           - os: ubuntu-latest
             python: "3.15"
-            experimental: true
-          - os: macos-latest
-            python: "3.13"
             experimental: true
     steps:
       - uses: actions/checkout@v7

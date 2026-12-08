@@ -40,7 +40,7 @@ Reports and evaluation results are unchanged, except for cosmetic differences
   `fma_small` and `fma_medium`): `NaN` values broke the sorted search and caused
   too few values to be counted. `items_in_tempo_intervals` now ignores `NaN`
   values as intended.
-- CI with GitHub Actions: lint, tests on Linux and macOS, golden report comparison
+- CI with GitHub Actions: lint, tests on Linux, golden report comparison
   against the outputs of v0.1.2, documentation and package builds.
 
 ## v0.1.2
