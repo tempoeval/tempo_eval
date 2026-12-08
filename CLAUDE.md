@@ -32,7 +32,7 @@ Refactorings must not change report output. `tools/golden/` contains the harness
 - `compare.py` compares trees: numbers ±1 in the last printed digit, CSV/JSON rtol 1e-9, GAM outputs rtol 1e-5, tied table rows may be reordered, `error.json` marks known legacy crashes (a fix is allowed).
 - `tests/golden.tar.xz` is the slimmed CI set (small corpora), produced by `slim.py`; `tests/test_golden.py` extracts and compares it. Set `TEMPO_EVAL_GOLDEN_KEEP=DIR` to keep candidate output (it is a path, not a flag).
 - Full legacy outputs (all corpora, hours to generate) live in `.golden/legacy` (gitignored); the legacy environment is described in `tools/legacy/`.
-- pygam requires scipy<1.17 except on 3.15 (uv `override-dependencies`); newer scipy changes degenerate GAM confidence intervals.
+- pygam (dev/reference only) caps scipy<1.17; uv `override-dependencies` lifts the cap.
 
 ## Architecture
 
@@ -42,7 +42,9 @@ Refactorings must not change report output. `tools/golden/` contains the harness
 - **`annotations.py`**: JAMS reading (`read_reference_annotations`, `read_estimate_annotations`, sorted traversal) and value extraction (tempo, MIREX-style tempo pairs+salience, tempo/c_var from beats, tags).
 - **`statistics.py`**: basic statistics, subsets (c_var thresholds, tempo intervals, tags), McNemar/t-test significance.
 - **`evaluation.py`**: facade re-exporting the above plus the `Metric` instances (`ACC1`, `ACC2`, `PSCORE`, …).
-- **`report/`**: `print_report` → `_print_corpus_report` per corpus. `_context.py` (`CorpusData` caches extracted tempi/evaluations per corpus; `ReportContext` bundles writer, size, renderer), `_sections.py` (reference/estimate sections, gated by `Size` S/M/L/XL), `_tables.py`, `_subsets.py`, `_output.py` (data export, bibtex, `FigureRenderer` process pool for `figures.py` renders and GAM fits). Markdown via `markdown_writer.MarkdownWriter`; optional HTML conversion.
+- **`gam.py`**: numpy port of exactly the pygam `LinearGAM().gridsearch()` model used for the GAM figures (~12x faster). Same interface subset as pygam; `TEMPO_EVAL_GAM_BACKEND=pygam` switches back (pygam is an optional extra and a dev dependency; `tests/test_gam.py` checks equivalence). t-quantiles are clamped to ±1e100 like scipy<1.17.
+- **`report/`**: `print_report` → `_print_corpus_report` per corpus. `_context.py` (`CorpusData` caches extracted tempi/evaluations per corpus; `ReportContext` bundles writer, size, renderer), `_sections.py` (reference/estimate sections, gated by `Size` S/M/L/XL), `_tables.py`, `_subsets.py`, `_output.py` (data export, bibtex, `FigureRenderer` process pool for `figures.py` renders and GAM fits). Figure/data formats are configurable (`--figure-formats`, `--data-formats`; `ReportContext.figure_formats/data_formats`).
+- **`figures.py`**: pygal for SVG bar/line charts, matplotlib (pyplot-free `Figure`) for everything else; `_save_matplotlib` computes the tight bbox once for all formats. Images are not golden-tested. Markdown via `markdown_writer.MarkdownWriter`; optional HTML conversion.
 - **`parser/`**: one-off per-corpus scripts (`python -m tempo_eval.parser.<corpus> ...`) that (re)generate the `jams/` folders from original annotations; excluded from coverage. See `docs/contribute.rst`.
 - **`commands.py`**: `tempo_eval` and `convert2jams` console scripts.
 - **Public API** is whatever `tempo_eval/__init__.py` re-exports; its docstring is the Sphinx autosummary API reference.

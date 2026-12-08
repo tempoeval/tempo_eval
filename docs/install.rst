@@ -45,6 +45,12 @@ source checkout::
 Evaluating your own annotations (``tempo_eval -e ... -r ...``) works without the
 built-in annotations.
 
+Optional dependencies
+---------------------
+
+``pip install 'tempo_eval[pygam]'`` installs `pyGAM <https://github.com/dswah/pyGAM>`_,
+which can be used instead of tempo_eval's own GAM implementation (see :doc:`usage`).
+
 Development
 -----------
 

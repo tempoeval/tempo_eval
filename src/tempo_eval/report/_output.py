@@ -21,8 +21,8 @@ from tempo_eval.gam import linear_gam_class
 
 logger = logging.getLogger('tempo_eval')
 
-DATA_FORMATS = ('csv', 'json', 'latex', 'pickle')
-IMAGE_FORMATS = ('svg', 'pdf', 'png')
+DATA_FORMATS = ('csv', 'json', 'latex', 'pickle')  #: supported (and default) data export formats
+IMAGE_FORMATS = ('svg', 'pdf', 'png')  #: supported (and default) figure formats
 
 
 # --------------------------------------------------------------------------- files
@@ -40,7 +40,7 @@ def create_file(output_dir: str, name: str, format: str = 'csv') -> str:
     :param format: format, e.g. ``csv``
     :return: file name
     """
-    folder = 'data' if format in DATA_FORMATS else 'figures'
+    folder = 'figures' if format in IMAGE_FORMATS else 'data'
     os.makedirs(join(output_dir, folder), exist_ok=True)
     escaped = name.replace('/', '_').replace('\\', '_').replace(' ', '_').replace(':', '').replace(';', '')
     return join(output_dir, folder, f'{escaped}.{format}')
@@ -188,6 +188,7 @@ def gam_job(
     values_df: pd.DataFrame,
     output_dir: str,
     image_file_names: list[str],
+    data_formats: Iterable[str] = DATA_FORMATS,
     confidence_interval: float = 0.95,
     caption: str | None = None,
     y_axis_label: str | None = None,
@@ -222,7 +223,7 @@ def gam_job(
     figures.render_line_graph(
         image_file_names, gam_values_df, confidence_interval=True, caption=caption, y_axis_label=y_axis_label
     )
-    export_data(name, gam_values_df, output_dir)
+    export_data(name, gam_values_df, output_dir, formats=data_formats)
 
 
 class _ImmediateExecutor(Executor):

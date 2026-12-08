@@ -16,7 +16,7 @@ import logging
 import os
 import random
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from os.path import basename, join, relpath
 
 import jams
@@ -33,11 +33,20 @@ from tempo_eval.annotations import (
 from tempo_eval.evaluation import ACC1
 from tempo_eval.markdown_writer import MarkdownWriter
 from tempo_eval.report._context import CorpusData, ReportContext, Size
-from tempo_eval.report._output import FigureRenderer, create_file, dir_filename, export_data
+from tempo_eval.report._output import (
+    DATA_FORMATS,
+    IMAGE_FORMATS,
+    FigureRenderer,
+    create_file,
+    dir_filename,
+    export_data,
+)
 from tempo_eval.report._sections import print_all_corpora_tempo_variation, print_estimates_eval, print_reference_eval
 from tempo_eval.version import version
 
 __all__ = [
+    'DATA_FORMATS',
+    'IMAGE_FORMATS',
     'HTML_TEMPLATE',
     'Size',
     'convert_md_to_html',
@@ -124,6 +133,24 @@ def _check_format(format: str) -> None:
         raise ValueError(f'Unsupported output format: {format}')
 
 
+def _check_output_formats(
+    figure_formats: Sequence[str], data_formats: Sequence[str]
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Validate and normalize figure/data formats (keeping the canonical order)."""
+    figure_formats = {f.lower() for f in figure_formats}
+    data_formats = {f.lower() for f in data_formats}
+    if unknown := figure_formats - set(IMAGE_FORMATS):
+        raise ValueError(f'Unsupported figure format(s): {", ".join(sorted(unknown))}')
+    if not figure_formats:
+        raise ValueError('At least one figure format is required.')
+    if unknown := data_formats - set(DATA_FORMATS):
+        raise ValueError(f'Unsupported data format(s): {", ".join(sorted(unknown))}')
+    return (
+        tuple(f for f in IMAGE_FORMATS if f in figure_formats),
+        tuple(f for f in DATA_FORMATS if f in data_formats),
+    )
+
+
 def _markdown_writer(f, format: str) -> MarkdownWriter:
     kramdown = format == 'kramdown'
     return MarkdownWriter(f, jekyll=kramdown, kramdown=kramdown)
@@ -139,6 +166,8 @@ def print_report(
     format: str = 'kramdown',
     size: Size = Size.L,
     jobs: int = 1,
+    figure_formats: Sequence[str] = IMAGE_FORMATS,
+    data_formats: Sequence[str] = DATA_FORMATS,
 ) -> str | None:
     """
     Print reports for references and estimates and make
@@ -169,14 +198,18 @@ def print_report(
         estimate directory, use the relative directory name as part of the
         item id or not.
     :param jobs: number of worker processes used to render figures and fit models
+    :param figure_formats: figure formats to create (subset of ``svg``, ``pdf``, ``png``; at least one)
+    :param data_formats: formats to export the data underlying tables and figures in
+        (subset of ``csv``, ``json``, ``latex``, ``pickle``; may be empty)
     :return: output file name for the index page
-    :raises ValueError: if the given format is not supported
+    :raises ValueError: if the given format, figure format or data format is not supported
 
     .. note:: By default, `validate` is `True` in order to stay safe.
         But since it affects performance quite a bit, you might want to turn
         validation off when using this function to keep your sanity.
     """
     _check_format(format)
+    figure_formats, data_formats = _check_output_formats(figure_formats, data_formats)
 
     corpora = []
     if corpus_names:
@@ -229,6 +262,8 @@ def print_report(
                 format=format,
                 size=size,
                 renderer=renderer,
+                figure_formats=figure_formats,
+                data_formats=data_formats,
             )
             for corpus_name in corpora
         ]
@@ -250,7 +285,9 @@ def print_report(
             md.writeln()
 
             if size >= Size.L:
-                ctx = ReportContext(md, output_dir, size, CorpusData({}, {}, {}, {}), renderer)
+                ctx = ReportContext(
+                    md, output_dir, size, CorpusData({}, {}, {}, {}), renderer, figure_formats, data_formats
+                )
                 print_all_corpora_tempo_variation(ctx, corpora, validate)
 
             _print_generation_date(md, size=size)
@@ -271,6 +308,8 @@ def print_corpus_report(
     format: str = 'kramdown',
     size: Size = Size.L,
     jobs: int = 1,
+    figure_formats: Sequence[str] = IMAGE_FORMATS,
+    data_formats: Sequence[str] = DATA_FORMATS,
 ) -> str:
     """
     Print report for the given named corpus.
@@ -286,14 +325,18 @@ def print_corpus_report(
     :param additional_references: additional, user-provided reference annotations
     :param additional_estimates: additional, user-provided estimate annotations
     :param jobs: number of worker processes used to render figures and fit models
+    :param figure_formats: figure formats to create (subset of ``svg``, ``pdf``, ``png``; at least one)
+    :param data_formats: formats to export the data underlying tables and figures in
+        (subset of ``csv``, ``json``, ``latex``, ``pickle``; may be empty)
     :return: output file name
-    :raises ValueError: if the given format is not supported
+    :raises ValueError: if the given format, figure format or data format is not supported
 
     .. note:: By default, `validate` is `True` in order to stay safe.
         But since it affects performance quite a bit, you might want to turn
         validation off when using this function to keep your sanity.
     """
     _check_format(format)
+    figure_formats, data_formats = _check_output_formats(figure_formats, data_formats)
     with FigureRenderer(jobs) as renderer:
         file_name = _print_corpus_report(
             corpus_name,
@@ -304,6 +347,8 @@ def print_corpus_report(
             format=format,
             size=size,
             renderer=renderer,
+            figure_formats=figure_formats,
+            data_formats=data_formats,
         )
     return file_name
 
@@ -386,6 +431,8 @@ def _print_corpus_report(
     format: str,
     size: Size,
     renderer: FigureRenderer,
+    figure_formats: tuple[str, ...] = IMAGE_FORMATS,
+    data_formats: tuple[str, ...] = DATA_FORMATS,
 ) -> str:
     logger.info(f"Creating report for corpus '{corpus_name}' ...")
     logger.debug('Loading annotations...')
@@ -414,7 +461,7 @@ def _print_corpus_report(
         if not corpus.tempo_references and len(corpus.tempo_estimates) > 1:
             _estimates_as_references(md, corpus)
 
-        ctx = ReportContext(md, output_dir, size, corpus, renderer)
+        ctx = ReportContext(md, output_dir, size, corpus, renderer, figure_formats, data_formats)
         if corpus.tempo_references:
             print_reference_eval(ctx, corpus_name)
         else:

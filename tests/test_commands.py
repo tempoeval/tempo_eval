@@ -1,3 +1,4 @@
+import os
 import re
 from os import remove
 from os.path import exists, join
@@ -411,3 +412,39 @@ def test_convert2jams_jam_exists(script_runner, tmpdir):
     ret = script_runner.run('convert2jams', '-i', csv_file, '-a', str(tmpdir), '-c', corpus, '-v', version)
     assert not ret.success
     assert 'JAMS file already exists' in ret.stderr
+
+
+def test_tempo_eval_output_formats(script_runner, tmpdir):
+    output_dir = str(tmpdir)
+    ret = script_runner.run(
+        [
+            'tempo_eval',
+            '-c',
+            'hjdb',
+            '-d',
+            output_dir,
+            '-s',
+            'S',
+            '-j',
+            '2',
+            '--figure-formats',
+            'svg,png',
+            '--data-formats',
+            'none',
+        ]
+    )
+    assert ret.success
+    extensions = {f.rsplit('.', 1)[1] for f in os.listdir(join(output_dir, 'figures'))}
+    assert extensions == {'svg', 'png'}
+    assert not exists(join(output_dir, 'data')) or all(
+        f.endswith('.csv') for f in os.listdir(join(output_dir, 'data'))
+    )
+
+
+@pytest.mark.parametrize(
+    'option', [['--figure-formats', 'gif'], ['--figure-formats', 'none'], ['--data-formats', 'xls']]
+)
+def test_tempo_eval_unsupported_output_formats(script_runner, tmpdir, option):
+    ret = script_runner.run(['tempo_eval', '-c', 'hjdb', '-d', str(tmpdir), *option])
+    assert not ret.success
+    assert 'unsupported format' in _plain(ret.stderr) or 'at least one format' in _plain(ret.stderr)

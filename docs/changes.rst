@@ -19,6 +19,16 @@ Reports and evaluation results are unchanged, except for cosmetic differences
 - Faster report generation: values are extracted and metrics evaluated only once
   per corpus; figures are rendered and GAMs are fitted in parallel
   (``tempo_eval --jobs N``, ``print_report(..., jobs=N)``).
+- New options ``--figure-formats`` and ``--data-formats`` (``figure_formats``,
+  ``data_formats`` in the Python API) to create only some of the figure and data
+  formats. Without SVG figures, the report embeds PDF or PNG figures.
+- GAMs are fitted with a numpy re-implementation of pyGAM's ``LinearGAM``
+  (``tempo_eval.gam``, identical results, ~10x faster). pyGAM is now optional
+  (``pip install tempo_eval[pygam]``, ``TEMPO_EVAL_GAM_BACKEND=pygam``), which also
+  removes the ``scipy<1.17`` restriction.
+- Figures: faster rendering (layout computed once per figure, faster PNG
+  compression); the GAM figures use fixed y ticks, so that tick labels of
+  neighboring plots no longer overlap. Images may differ slightly from 0.1.x.
 - Internal restructuring: ``tempo_eval.evaluation`` re-exports the public API from
   the new modules ``tempo_eval.metrics``, ``tempo_eval.annotations`` and
   ``tempo_eval.statistics``; ``tempo_eval.report`` is a package.

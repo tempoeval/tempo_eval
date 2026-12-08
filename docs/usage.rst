@@ -98,6 +98,51 @@ When calling :py:func:`~tempo_eval.print_report` from Python, pass ``jobs=...``
 (the default is ``1``).
 
 
+Output Formats
+--------------
+
+Every figure is created as SVG, PDF and PNG by default, and the data underlying
+tables and figures is exported as CSV, JSON, LaTeX and pickled pandas DataFrame.
+If you do not need all of them, restrict the formats to save time and disk space:
+
+.. code-block:: console
+
+    $ tempo_eval --figure-formats svg --data-formats csv
+
+``--figure-formats``
+    Comma-separated list of ``svg``, ``pdf`` and ``png`` (default: all three).
+    At least one format is required, because figures are embedded in the report.
+    The report embeds SVG if available, otherwise PDF, otherwise PNG, and links to
+    all created files.
+
+``--data-formats``
+    Comma-separated list of ``csv``, ``json``, ``latex`` and ``pickle``
+    (default: all four), or ``none`` to skip data exports. Lists of items that
+    are referenced by the report (e.g., items that no estimator estimated
+    correctly) are always written as CSV.
+
+Generating only SVG figures and CSV data is typically about three times faster
+than generating all formats. From Python, pass ``figure_formats=...`` and
+``data_formats=...`` to :py:func:`~tempo_eval.print_report` or
+:py:func:`~tempo_eval.print_corpus_report`.
+
+
+Generalized Additive Models
+---------------------------
+
+Large reports show the expected value of a metric depending on the reference tempo,
+estimated with generalized additive models (GAMs). tempo_eval fits these models with
+its own implementation in :py:mod:`tempo_eval.gam`, which reproduces
+`pyGAM <https://github.com/dswah/pyGAM>`_'s ``LinearGAM().gridsearch()`` (as used by
+tempo_eval 0.1.x) up to floating point rounding, but is considerably faster.
+To use pyGAM instead, install it and set an environment variable:
+
+.. code-block:: console
+
+    $ pip install 'tempo_eval[pygam]'
+    $ TEMPO_EVAL_GAM_BACKEND=pygam tempo_eval
+
+
 Custom Datasets
 ---------------
 

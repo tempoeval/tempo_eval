@@ -290,3 +290,30 @@ def test_highest_mma_split_similar_names():
     references, rest = _highest_mma_split(estimates)
     assert list(references) == ['corpus/a']
     assert sorted(rest) == ['corpus/b', 'corpus/c']
+
+
+def test_print_report_output_formats(tmpdir):
+    output_dir = str(tmpdir)
+    print_corpus_report(
+        'hjdb', output_dir=output_dir, validate=False, size=Size.M, figure_formats=['png'], data_formats=['json']
+    )
+    figures = os.listdir(join(output_dir, 'figures'))
+    assert figures and all(f.endswith('.png') for f in figures)
+    data = [f for f in os.listdir(join(output_dir, 'data')) if not f.endswith('.csv')]  # csv: lists of items
+    assert data and all(f.endswith('.json') for f in data)
+    with open(join(output_dir, 'hjdb.md'), encoding='utf-8') as f:
+        content = f.read()
+    assert '<img src="figures/' in content
+    assert 'image/svg+xml' not in content
+    assert '[JSON](data/' in content and '[CSV](data/hjdb_reference_basic_stats' not in content
+
+
+@pytest.mark.parametrize(
+    ('figure_formats', 'data_formats'),
+    [([], ['csv']), (['gif'], ['csv']), (['svg'], ['xlsx'])],
+)
+def test_print_report_unsupported_output_formats(tmpdir, figure_formats, data_formats):
+    with pytest.raises(ValueError):
+        print_corpus_report(
+            'hjdb', output_dir=str(tmpdir), validate=False, figure_formats=figure_formats, data_formats=data_formats
+        )

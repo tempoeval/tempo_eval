@@ -341,8 +341,13 @@ class MarkdownWriter:
         if file_name is None:
             raise ValueError('No image specified')
 
-        # <embed> instead of <img> keeps the JavaScript in the SVG active.
-        self.paragraph(f'<figure>\n<embed type="image/svg+xml" src="{file_name}">\n</figure>')
+        if file_name.lower().endswith('.svg'):
+            # <embed> instead of <img> keeps the JavaScript in the SVG active.
+            self.paragraph(f'<figure>\n<embed type="image/svg+xml" src="{file_name}">\n</figure>')
+        elif file_name.lower().endswith('.pdf'):
+            self.paragraph(f'<figure>\n<embed type="application/pdf" src="{file_name}">\n</figure>')
+        else:
+            self.paragraph(f'<figure>\n<img src="{file_name}" style="max-width: 800px; width: 100%">\n</figure>')
 
         self.figure_count += 1
         if caption:

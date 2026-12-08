@@ -11,11 +11,16 @@ import matplotlib as mpl
 import numpy as np
 import pandas as pd
 import pygal
-from matplotlib import pyplot as plt
+from matplotlib.figure import Figure
 from matplotlib.patches import Patch
+from matplotlib.ticker import FixedLocator
 from pygal.style import Style
 
 PNG_DPI = 300
+# zlib compression level for PNG files (0-9). Compared to the default (6), level 3 is
+# ~10% faster and produces ~5% larger files with identical pixels.
+PNG_COMPRESS_LEVEL = 3
+TIGHT_PAD_INCHES = 0.1  # same as matplotlib's default savefig.pad_inches
 SUPPORTED_FORMATS = ['.pdf', '.eps', '.png', '.ps', '.svg']
 PYGAL_STYLE = Style(
     background='transparent',
@@ -225,9 +230,7 @@ def _render_horizontal_bar_chart_matplotlib(
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
     df_length = len(values_df)
 
-    fig = plt.figure()
-    if caption:
-        fig.canvas.manager.set_window_title(caption)
+    fig = Figure(dpi=PNG_DPI)  # layout at PNG resolution: text metrics are cached for the PNG
     ax = fig.add_subplot(111)
     ax.set_title(values_df.name)
     ax.set_xlabel(x_axis_label)
@@ -246,7 +249,7 @@ def _render_horizontal_bar_chart_matplotlib(
             #     stdev = list(map(convert, stdev_dictionary[k]))
             ax.barh(ind + i * height, list(map(convert, row)), height=height, label=index, xerr=stdev)
             i += 1
-        plt.yticks(ind + 0.4, values_df.columns)
+        ax.set_yticks(ind + 0.4, values_df.columns)
         ax.legend(loc='upper center', bbox_to_anchor=(0.4, -0.05), ncol=2, frameon=False)
     else:
         fig.set_size_inches(7, 5 + df_length * 0.075)
@@ -257,7 +260,7 @@ def _render_horizontal_bar_chart_matplotlib(
         # if stdev_df is not None:
         #     stdev = list(map(convert, values_df[stdev_df.columns[0]].values))
         ax.barh(ind, values, xerr=stdev)
-        plt.yticks(ind, values_df.index.values)
+        ax.set_yticks(ind, values_df.index.values)
         ax.invert_yaxis()
 
     _save_matplotlib(fig, file_names)
@@ -316,90 +319,6 @@ def _render_line_graph_pygal(
         line_chart.render_to_file(f)
 
 
-def _render_scatter_plot_pygal(
-    file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, y_axis_label: str = None
-) -> None:
-
-    y_convert = lambda d: d
-    chart_range = _find_appropriate_chart_range(values_df)
-    formatter = lambda x: '%.2f' % x
-    if y_axis_label and '%' in y_axis_label:
-        y_convert = lambda d: d * 100.0
-        chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
-        formatter = lambda x: '%.1f' % x
-    x_convert = lambda d: d
-    if '%' in values_df.index.name:
-        x_convert = lambda d: round(d * 100.0)
-
-    scatter_plot = pygal.XY(range=chart_range, legend_at_bottom=True, stroke=False, dots_size=2)
-    scatter_plot.truncate_legend = -1
-    scatter_plot.margin_bottom = 50 + (len(values_df.columns) // 2) * 5  # make space for legend (based on heuristic)
-    scatter_plot.legend_at_bottom_columns = 2
-    scatter_plot.style = PYGAL_STYLE
-    try:
-        scatter_plot.title = values_df.name
-    except AttributeError:
-        scatter_plot.title = 'No Name'
-    scatter_plot.y_title = y_axis_label
-    scatter_plot.x_title = values_df.index.name
-    scatter_plot.x_label_rotation = 90
-    scatter_plot.show_minor_x_labels = False
-    scatter_plot.x_labels_major_count = 11
-    scatter_plot.show_x_guides = True
-    scatter_plot.value_formatter = formatter
-
-    for column in values_df.columns:
-        pairs = [
-            (x_convert(x), y)
-            for x, y in zip(values_df.index, map(y_convert, values_df[column].values))
-            if isfinite(y) and isfinite(x)
-        ]
-        scatter_plot.add(column, pairs)
-
-    for f in file_names:
-        scatter_plot.render_to_file(f)
-
-
-def _render_box_plot_pygal(
-    file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, y_axis_label: str = None
-) -> None:
-
-    y_convert = lambda d: d
-    chart_range = _find_appropriate_chart_range(values_df)
-    formatter = lambda x: '%.2f' % x
-    if y_axis_label and '%' in y_axis_label:
-        y_convert = lambda d: d * 100.0
-        chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
-        formatter = lambda x: '%.1f' % x
-    # x_convert = lambda d: d
-    # if '%' in values_df.index.name:
-    #     x_convert = lambda d: round(d * 100.)
-
-    box_plot = pygal.Box(range=chart_range, legend_at_bottom=True, mode='stdev')
-    box_plot.truncate_legend = -1
-    box_plot.margin_bottom = 50 + (len(values_df.columns) // 2) * 5  # make space for legend (based on heuristic)
-    box_plot.legend_at_bottom_columns = 2
-    box_plot.style = PYGAL_STYLE
-    try:
-        box_plot.title = values_df.name
-    except AttributeError:
-        box_plot.title = 'No Name'
-    box_plot.y_title = y_axis_label
-    box_plot.x_title = values_df.index.name
-    # box_plot.x_label_rotation = 90
-    # box_plot.show_minor_x_labels = False
-    # box_plot.x_labels_major_count = 11
-    # box_plot.show_x_guides = True
-    box_plot.value_formatter = formatter
-
-    for column in values_df.columns:
-        values = list(map(y_convert, values_df[column].values))
-        box_plot.add(column, values)
-
-    for f in file_names:
-        box_plot.render_to_file(f)
-
-
 def _render_line_graph_matplotlib(
     file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, y_axis_label: str = None
 ) -> None:
@@ -413,9 +332,7 @@ def _render_line_graph_matplotlib(
     if '%' in values_df.index.name:
         x_convert = lambda d: d * 100.0
 
-    fig = plt.figure()
-    if caption:
-        fig.canvas.manager.set_window_title(caption)
+    fig = Figure(dpi=PNG_DPI)  # layout at PNG resolution: text metrics are cached for the PNG
     fig.set_size_inches(7, 5 + (len(values_df.columns) // 2) * 0.2)  # allow extra space for legend
     ax = fig.add_subplot(111)
     ax.set_xlabel(values_df.index.name)
@@ -435,65 +352,13 @@ def _render_line_graph_matplotlib(
 def _render_scatter_plot_matplotlib(
     file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, y_axis_label: str = None
 ) -> None:
-    # y_convert = lambda d: d
-    chart_range = _find_appropriate_chart_range(values_df)
-    if y_axis_label and '%' in y_axis_label:
-        # y_convert = lambda d: d * 100.
-        chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
-
-    fig = plt.figure()
-    if caption:
-        fig.canvas.manager.set_window_title(caption)
-    fig.set_size_inches(7, 5 + (len(values_df.columns) // 2) * 0.2)  # allow extra space for legend
-    ax = fig.add_subplot(111)
-    ax.set_xlabel(values_df.index.name)
-    ax.set_ylabel(y_axis_label)
-    ax.set_title(values_df.name)
-    ax.grid(visible=True, which='major', linestyle='-')
-    ax.grid(visible=True, which='minor', linestyle='--')
-    ax.set_ylim(chart_range[0], chart_range[1])
-    # ax.set_xscale('log')
-    # # Rewrite the x labels
-    # formatter = ScalarFormatter()
-    # formatter.set_scientific(False)
-    # ax.xaxis.set_major_formatter(formatter)
-    # ax.xaxis.set_minor_formatter(formatter)
-    for column in values_df.columns:
-        Xy = np.array(
-            [[v, d] for v, d in zip(values_df.index.values, values_df[column].values) if isfinite(d) and isfinite(v)]
-        )
-
-        X = Xy[:, 0]
-        y = Xy[:, 1]
-        ax.scatter(X, y, s=2, label=column)
-
-        # add pygam
-
-        # X = np.expand_dims(X, axis=1)
-        # gam = LinearGAM().gridsearch(X, y)
-        # XX = gam.generate_X_grid(term=0, n=100)
-        # # ax.plot(XX, gam.predict(XX), 'r--', label=column + 'GAM')
-        # # ax.plot(XX, gam.prediction_intervals(XX, width=.95), color='b', ls='--', label=column + 'GAM_CI')
-        # ax.plot(XX, gam.predict(XX), label=column)
-        # ax.plot(XX, gam.prediction_intervals(XX, width=.5), color='lightgrey', ls='dotted')
-
-    ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.25), ncol=2, frameon=False)
-
-    _save_matplotlib(fig, file_names)
-
-
-def _render_scatter_plot_matplotlib(
-    file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, y_axis_label: str = None
-) -> None:
     factor = 1.0
     chart_range = _find_appropriate_chart_range(values_df)
     if y_axis_label and '%' in y_axis_label:
         factor = 100.0
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
 
-    fig = plt.figure()
-    if caption:
-        fig.canvas.manager.set_window_title(caption)
+    fig = Figure(dpi=PNG_DPI)  # layout at PNG resolution: text metrics are cached for the PNG
     fig.set_size_inches(7, 5 + (len(values_df.columns) // 2) * 0.2)  # allow extra space for legend
     ax = fig.add_subplot(111)
     ax.set_xlabel(values_df.index.name)
@@ -529,42 +394,30 @@ def _render_linear_gam_plot_matplotlib(
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
 
     axes_num = len(values_df.columns) // 3
-    fig, axes = plt.subplots(nrows=axes_num, ncols=1, sharex=True, squeeze=False)  # sharey=True
-
-    # add a big axes, hide frame
-    fig.add_subplot(111, frameon=False)
-    # hide tick and tick label of the big axes
-    plt.tick_params(labelcolor='none', top=False, bottom=False, left=False, right=False, which='both')
-    plt.xticks([])
-    plt.yticks([])
-    plt.grid(False)
-    plt.title(values_df.name)
-
-    if caption:
-        fig.canvas.manager.set_window_title(caption)
-    fig.set_size_inches(7, 2 + len(values_df.columns) * 0.23)
+    fig = Figure(figsize=(7, 2 + len(values_df.columns) * 0.23), dpi=PNG_DPI)
+    axes = fig.subplots(nrows=axes_num, ncols=1, sharex=True, squeeze=False)[:, 0]
+    fig.subplots_adjust(hspace=0.25)
+    fig.suptitle(values_df.name, y=0.92 if axes_num > 3 else 0.98)
     fig.text(0.98, 0.5, y_axis_label, ha='right', va='center', rotation='vertical')
 
-    for i, ax in enumerate(axes[:, 0]):
-        column = values_df.columns[i * 3]
-        column_lower_conf = values_df.columns[i * 3 + 1]
-        column_upper_conf = values_df.columns[i * 3 + 2]
-
-        if (i + 1) * 3 >= len(values_df.columns):
-            ax.set_xlabel(values_df.index.name)
-
-        ax.set_ylabel(column, rotation='horizontal', ha='right')
-        ax.grid(visible=True, which='major', linestyle='-')
-        ax.grid(visible=True, which='minor', linestyle='--')
+    # fixed y ticks (only the limits) keep the small subplots readable and are cheap to lay out
+    y_ticks = FixedLocator([chart_range[0], (chart_range[0] + chart_range[1]) / 2, chart_range[1]])
+    x = values_df.index.values
+    for i, ax in enumerate(axes):
+        column, column_lower_conf, column_upper_conf = values_df.columns[i * 3 : i * 3 + 3]
+        ax.set_ylabel(column, rotation='horizontal', ha='right', va='center')
         ax.set_ylim(chart_range[0], chart_range[1])
-
+        ax.yaxis.set_major_locator(y_ticks)
+        ax.tick_params(axis='y', labelsize='small')
+        ax.grid(visible=True, which='major', linestyle='-')
         ax.fill_between(
-            values_df.index.values,
+            x,
             values_df[column_lower_conf].values * factor,
             values_df[column_upper_conf].values * factor,
             color='lightgrey',
         )
-        ax.plot(values_df.index.values, values_df[column].values * factor, color='r')
+        ax.plot(x, values_df[column].values * factor, color='r')
+    axes[-1].set_xlabel(values_df.index.name)
 
     _save_matplotlib(fig, file_names)
 
@@ -578,9 +431,7 @@ def _render_violin_plot_matplotlib(
         convert = lambda d: d * 100.0
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
 
-    fig = plt.figure()
-    if caption:
-        fig.canvas.manager.set_window_title(caption)
+    fig = Figure(dpi=PNG_DPI)  # layout at PNG resolution: text metrics are cached for the PNG
     fig.set_size_inches(7, 5 + (len(values_df.columns) // 2) * 0.2)  # allow extra space for legend
     ax = fig.add_subplot(111)
     ax.grid(visible=True)
@@ -607,7 +458,7 @@ def _render_violin_plot_matplotlib(
         pc.set_facecolor('red')
         pc.set_alpha(0.75)
 
-    plt.yticks(list(range(1, len(values_df.columns) + 1)), list(reversed(values_df.columns)))
+    ax.set_yticks(list(range(1, len(values_df.columns) + 1)), list(reversed(values_df.columns)))
     _save_matplotlib(fig, file_names)
 
 
@@ -628,9 +479,7 @@ def _render_tag_violin_plot_matplotlib(
         convert = lambda d: d * 100.0
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
 
-    fig = plt.figure()
-    if caption:
-        fig.canvas.manager.set_window_title(caption)
+    fig = Figure(dpi=PNG_DPI)  # layout at PNG resolution: text metrics are cached for the PNG
     fig.set_size_inches(7, 5 + len(one_df.columns) * 0.2)  # allow extra space for legend
     ax = fig.add_subplot(111)
     ax.grid(visible=True, axis='x')
@@ -647,7 +496,7 @@ def _render_tag_violin_plot_matplotlib(
     data = []
     positions = []
     colors = []
-    available_colors = plt.rcParams['axes.prop_cycle'].by_key()['color']
+    available_colors = mpl.rcParams['axes.prop_cycle'].by_key()['color']
     pos = 0
     patches = []
     legend_labels = []
@@ -684,7 +533,7 @@ def _render_tag_violin_plot_matplotlib(
         pc.set_alpha(0.75)
 
     lgd = ax.legend(patches, legend_labels, loc='upper center', bbox_to_anchor=(0.5, -0.1), ncol=2, frameon=False)
-    plt.yticks(list(range(1, len(tags) + 1)), list(reversed(tags)))
+    ax.set_yticks(list(range(1, len(tags) + 1)), list(reversed(tags)))
     _save_matplotlib(fig, file_names, bbox_extra_artists=(lgd,))
 
 
@@ -732,22 +581,24 @@ def _find_appropriate_chart_range(df: pd.DataFrame) -> tuple[float, float]:
     return lo, hi
 
 
-def _save_matplotlib(fig, file_names: Iterable[str], bbox_extra_artists=None) -> None:
+def _save_matplotlib(fig: Figure, file_names: Iterable[str], bbox_extra_artists=None) -> None:
     """
     Save figure to one or more files.
+
+    The tight bounding box is computed only once (``bbox_inches='tight'`` would draw the
+    whole figure an additional time for every file).
 
     :param bbox_extra_artists: extra artists to make space for (e.g. legend)
     :param fig: figure
     :param file_names: one or multiple filenames
     """
-
+    fig.draw_without_rendering()
+    bbox = fig.get_tightbbox(bbox_extra_artists=bbox_extra_artists).padded(TIGHT_PAD_INCHES)
     for f in file_names:
-        dpi = None
         if f.lower().endswith('.png'):
-            dpi = PNG_DPI
-        fig.savefig(f, dpi=dpi, bbox_extra_artists=bbox_extra_artists, bbox_inches='tight')
-
-    plt.close()
+            fig.savefig(f, dpi='figure', bbox_inches=bbox, pil_kwargs={'compress_level': PNG_COMPRESS_LEVEL})
+        else:
+            fig.savefig(f, bbox_inches=bbox)
 
 
 def _split_file_names(file_names: Iterable[str]) -> tuple[list[str], list[str]]:

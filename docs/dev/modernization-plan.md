@@ -249,3 +249,15 @@ concurrently, same machine, legacy = v0.1.2 code on Python 3.9 stack:
 
 With `--jobs 8`, `smc_mirex` L goes from 70 s to 28 s (legacy: 103 s). The remaining time is
 spent almost entirely in matplotlib/pygal rendering, pygam fits and pandas exports.
+
+### Follow-up: GAM, figures, output formats
+
+- `tempo_eval.gam` re-implements pygam's `LinearGAM().gridsearch()` (max. relative deviation
+  ~1e-11 vs. pygam, ~12x faster per fit); `TEMPO_EVAL_GAM_BACKEND=pygam` switches back.
+  Golden tests unchanged; scipy cap lifted (t-quantiles clamped to ±1e100 as in scipy<1.17).
+- Figures: tight bbox computed once per figure, layout at PNG resolution, PNG compression 3,
+  pyplot-free figures, non-overlapping tick labels in GAM figures (~20% faster rendering).
+- `--figure-formats` / `--data-formats`.
+
+`smc_mirex`, size L (seconds): legacy 103; after refactor 70; now 30 (1 job, all formats),
+11 (8 jobs, all formats), 6 (8 jobs, SVG + CSV only).

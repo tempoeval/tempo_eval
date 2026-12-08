@@ -14,7 +14,7 @@ import audioread
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.report import Size, print_report
+from tempo_eval.report import DATA_FORMATS, IMAGE_FORMATS, Size, print_report
 from tempo_eval.version import version
 
 
@@ -108,6 +108,25 @@ License: ISC License
         required=False,
     )
 
+    parser.add_argument(
+        '--figure-formats',
+        type=_format_list(IMAGE_FORMATS),
+        default=IMAGE_FORMATS,
+        metavar='FORMATS',
+        help=f'Comma-separated list of figure formats to create, chosen from {", ".join(IMAGE_FORMATS)} '
+        f'(default: {",".join(IMAGE_FORMATS)}). The report embeds the first available of svg, pdf, png.',
+        required=False,
+    )
+    parser.add_argument(
+        '--data-formats',
+        type=_format_list(DATA_FORMATS, allow_none=True),
+        default=DATA_FORMATS,
+        metavar='FORMATS',
+        help=f'Comma-separated list of formats for the data underlying tables and figures, chosen from '
+        f"{', '.join(DATA_FORMATS)} (default: {','.join(DATA_FORMATS)}). Use 'none' to export no data.",
+        required=False,
+    )
+
     args = parser.parse_args()
 
     if args.verbose:
@@ -132,7 +151,27 @@ License: ISC License
         format=args.format,
         size=Size[args.size],
         jobs=args.jobs,
+        figure_formats=args.figure_formats,
+        data_formats=args.data_formats,
     )
+
+
+def _format_list(choices: tuple[str, ...], allow_none: bool = False):
+    """argparse type for comma-separated lists of formats."""
+
+    def parse(value: str) -> tuple[str, ...]:
+        formats = tuple(f.strip().lower() for f in value.split(',') if f.strip())
+        if allow_none and formats == ('none',):
+            return ()
+        if not formats:
+            raise argparse.ArgumentTypeError('at least one format is required')
+        if unknown := [f for f in formats if f not in choices]:
+            raise argparse.ArgumentTypeError(
+                f'unsupported format(s): {", ".join(unknown)} (choose from {", ".join(choices)})'
+            )
+        return formats
+
+    return parse
 
 
 def convert2jams_command():

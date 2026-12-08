@@ -90,13 +90,15 @@ class ReportContext:
     size: Size
     corpus: CorpusData
     renderer: FigureRenderer
+    figure_formats: tuple[str, ...] = _output.IMAGE_FORMATS
+    data_formats: tuple[str, ...] = _output.DATA_FORMATS
 
     # ------------------------------------------------------------------ figures
 
     def _figure(self, name: str, images: list[str], caption: Any, tables: dict[str, str] | None = None) -> None:
         self.md.figure(
             tables=tables or {},
-            images={fmt: _output.dir_filename(f) for fmt, f in zip(_output.IMAGE_FORMATS, images, strict=True)},
+            images={fmt: _output.dir_filename(f) for fmt, f in zip(self.figure_formats, images, strict=True)},
             caption=caption,
         )
 
@@ -109,7 +111,7 @@ class ReportContext:
         x_axis_label: str | None = None,
     ) -> None:
         """Print a figure featuring horizontal bars with caption etc."""
-        images = _output.image_file_names(name, self.output_dir)
+        images = _output.image_file_names(name, self.output_dir, self.figure_formats)
         self.renderer.submit(
             _output.render_job,
             'horizontal_bar_chart',
@@ -124,25 +126,25 @@ class ReportContext:
             if stdev_df is None
             else pd.merge(values_df, stdev_df, how='left', left_index=True, right_index=True)
         )
-        tables = _output.export_data(name, df, self.output_dir)
+        tables = _output.export_data(name, df, self.output_dir, self.data_formats)
         self._figure(name, images, caption, tables)
 
     def violin_plot(
         self, name: str, values_df: pd.DataFrame, caption: Any = None, axis_label: str | None = None
     ) -> None:
         """Print a figure featuring a violin plot with caption etc."""
-        images = _output.image_file_names(name, self.output_dir)
+        images = _output.image_file_names(name, self.output_dir, self.figure_formats)
         self.renderer.submit(
             _output.render_job, 'violin_plot', images, _with_name(values_df), caption=caption, axis_label=axis_label
         )
-        tables = _output.export_data(name, values_df, self.output_dir)
+        tables = _output.export_data(name, values_df, self.output_dir, self.data_formats)
         self._figure(name, images, caption, tables)
 
     def tag_violin_plot(
         self, name: str, values_df: dict[str, pd.DataFrame], caption: Any = None, axis_label: str | None = None
     ) -> None:
         """Print a figure featuring tag-specific violin plots with caption etc."""
-        images = _output.image_file_names(name, self.output_dir)
+        images = _output.image_file_names(name, self.output_dir, self.figure_formats)
         self.renderer.submit(
             _output.render_job,
             'tag_violin_plot',
@@ -158,11 +160,11 @@ class ReportContext:
     ) -> None:
         """Print a line graph (columns in alphabetical order)."""
         values_df = _output.named(values_df.reindex(sorted(values_df.columns), axis=1), _name(values_df))
-        images = _output.image_file_names(name, self.output_dir)
+        images = _output.image_file_names(name, self.output_dir, self.figure_formats)
         self.renderer.submit(
             _output.render_job, 'line_graph', images, values_df, caption=caption, y_axis_label=y_axis_label
         )
-        tables = _output.export_data(name, values_df, self.output_dir)
+        tables = _output.export_data(name, values_df, self.output_dir, self.data_formats)
         self._figure(name, images, caption, tables)
 
     def gam_plot(
@@ -173,21 +175,28 @@ class ReportContext:
         and print a figure of the model predictions.
         """
         values_df = _output.named(values_df.reindex(sorted(values_df.columns), axis=1), _name(values_df))
-        images = _output.image_file_names(name, self.output_dir)
+        images = _output.image_file_names(name, self.output_dir, self.figure_formats)
         self.renderer.submit(
-            _output.gam_job, name, values_df, self.output_dir, images, caption=caption, y_axis_label=y_axis_label
+            _output.gam_job,
+            name,
+            values_df,
+            self.output_dir,
+            images,
+            data_formats=self.data_formats,
+            caption=caption,
+            y_axis_label=y_axis_label,
         )
-        self._figure(name, images, caption, _output.data_file_names(name, self.output_dir))
+        self._figure(name, images, caption, _output.data_file_names(name, self.output_dir, self.data_formats))
 
     def table(self, name: str, values_df: pd.DataFrame, **kwargs) -> dict[str, str]:
         """Export data and print it as markdown table."""
-        tables = _output.export_data(name, values_df, self.output_dir)
+        tables = _output.export_data(name, values_df, self.output_dir, self.data_formats)
         self.md.table(values_df, tables=tables, **kwargs)
         return tables
 
     def raw_data_links(self, name: str, values_df: pd.DataFrame, formatted_metric_name: str) -> None:
         """Export raw data and print download links."""
-        raw_tables = _output.export_data(name, values_df, self.output_dir)
+        raw_tables = _output.export_data(name, values_df, self.output_dir, self.data_formats)
         self.md.write(f'Raw data {formatted_metric_name}: ')
         for k, v in raw_tables.items():
             self.md.write(f'[{k.upper()}]({v} "Download raw data as {k.upper()}") ')
