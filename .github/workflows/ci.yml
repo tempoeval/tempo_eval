@@ -23,7 +23,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             src
@@ -31,7 +31,7 @@ jobs:
             tools
             docs
           sparse-checkout-cone-mode: true
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10
       - run: uvx ruff check .
       - run: uvx ruff format --check .
 
@@ -55,8 +55,8 @@ jobs:
             python: "3.13"
             experimental: true
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true
@@ -70,13 +70,13 @@ jobs:
           fi
       - name: Unit tests
         run: uv run pytest -n auto -m "not golden" --cov --cov-report=xml --junitxml=pytest-${{ matrix.python }}-${{ matrix.os }}.xml
-      - uses: codecov/codecov-action@v5
+      - uses: codecov/codecov-action@v7
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: coverage.xml
           fail_ci_if_error: false
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: pytest-${{ matrix.python }}-${{ matrix.os }}
@@ -91,8 +91,8 @@ jobs:
       matrix:
         python: ["3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true
@@ -101,7 +101,7 @@ jobs:
         run: uv run pytest -n auto -m golden -v
         env:
           TEMPO_EVAL_GOLDEN_KEEP: ${{ runner.temp }}/golden-candidate
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: golden-candidate-${{ matrix.python }}
@@ -111,19 +111,19 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             src
             docs
           sparse-checkout-cone-mode: true
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10
         with:
           enable-cache: true
       - run: uv sync --locked --group docs
       - name: Build docs
         run: uv run sphinx-build -b html docs docs/_build/html
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: docs-html
           path: docs/_build/html
@@ -132,8 +132,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
       - run: uv build
       - name: Check distribution size and contents
         run: |
@@ -150,7 +150,7 @@ jobs:
           uv pip install --python /tmp/smoke dist/*.whl
           TEMPO_EVAL_ANNOTATIONS=$PWD/annotations /tmp/smoke/bin/tempo_eval --version
           TEMPO_EVAL_ANNOTATIONS=$PWD/annotations /tmp/smoke/bin/python -c "import tempo_eval; print(tempo_eval.list_reference_corpus_names())"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist
