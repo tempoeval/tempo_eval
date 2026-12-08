@@ -1,0 +1,156 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev, modernize]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MPLBACKEND: Agg
+  UV_PYTHON_PREFERENCE: only-managed
+  FORCE_COLOR: "1"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src
+            tests
+            tools
+            docs
+          sparse-checkout-cone-mode: true
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx ruff check .
+      - run: uvx ruff format --check .
+
+  test:
+    name: test (py${{ matrix.python }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    # 3.15 is a pre-release and macOS is a convenience check: informational only
+    continue-on-error: ${{ matrix.experimental }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.13", "3.14"]
+        experimental: [false]
+        include:
+          - os: ubuntu-latest
+            python: "3.15"
+            experimental: true
+          - os: macos-latest
+            python: "3.13"
+            experimental: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - name: Install
+        # --locked for supported versions; pre-release Pythons may need a fresh resolution
+        run: |
+          if [ "${{ matrix.experimental }}" = "true" ]; then
+            uv sync --python ${{ matrix.python }} --prerelease=allow || uv sync --python ${{ matrix.python }} --upgrade
+          else
+            uv sync --locked --python ${{ matrix.python }}
+          fi
+      - name: Unit tests
+        run: uv run pytest -n auto -m "not golden" --cov --cov-report=xml --junitxml=pytest-${{ matrix.python }}-${{ matrix.os }}.xml
+      - uses: codecov/codecov-action@v5
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage.xml
+          fail_ci_if_error: false
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pytest-${{ matrix.python }}-${{ matrix.os }}
+          path: pytest-*.xml
+
+  golden:
+    name: golden (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: true
+      - run: uv sync --locked --python ${{ matrix.python }}
+      - name: Compare reports with characterization goldens
+        run: uv run pytest -n auto -m golden -v
+        env:
+          TEMPO_EVAL_GOLDEN_KEEP: ${{ runner.temp }}/golden-candidate
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: golden-candidate-${{ matrix.python }}
+          path: ${{ runner.temp }}/golden-candidate
+          retention-days: 7
+
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            src
+            docs
+          sparse-checkout-cone-mode: true
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked --group docs
+      - name: Build docs
+        run: uv run sphinx-build -b html docs docs/_build/html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: docs-html
+          path: docs/_build/html
+          retention-days: 14
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+      - name: Check distribution size and contents
+        run: |
+          ls -la dist
+          for f in dist/*; do
+            size=$(stat -c %s "$f")
+            if [ "$size" -gt 5000000 ]; then echo "::error::$f is too large ($size bytes)"; exit 1; fi
+          done
+          if tar tzf dist/*.tar.gz | grep -q '/annotations/'; then echo "::error::sdist contains annotations"; exit 1; fi
+          uvx twine check dist/*
+      - name: Smoke test wheel in a clean environment
+        run: |
+          uv venv /tmp/smoke --python 3.13
+          uv pip install --python /tmp/smoke dist/*.whl
+          TEMPO_EVAL_ANNOTATIONS=$PWD/annotations /tmp/smoke/bin/tempo_eval --version
+          TEMPO_EVAL_ANNOTATIONS=$PWD/annotations /tmp/smoke/bin/python -c "import tempo_eval; print(tempo_eval.list_reference_corpus_names())"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist

@@ -4,7 +4,6 @@ from os.path import join
 import jams
 import pytest
 import numpy as np
-from numba import TypingError
 from pytest import approx
 from math import isnan
 
@@ -159,7 +158,7 @@ def test_equal1():
     assert not equal1(10., 10.00000001, tolerance=0.0)
     assert not equal1(10., None)
     # do not show tolerance for wrong types
-    with pytest.raises((TypeError, TypingError)):
+    with pytest.raises(TypeError):
         assert not equal1('10.', 10., tolerance=0.0)
     with pytest.raises(ValueError):
         # bad tolerance
@@ -177,7 +176,7 @@ def test_equal2():
     assert not equal2(10., 10.00000001, tolerance=0.0)
     assert not equal2(10., None)
     # do not show tolerance for wrong types
-    with pytest.raises((TypeError, TypingError)):
+    with pytest.raises(TypeError):
         assert not equal2('10.', 10., tolerance=0.0)
 
 
@@ -227,7 +226,7 @@ def test_ape1():
     assert ape1(10.3999999, 10.) == approx(0.03846152)
     assert ape1(10., 10.00000001) == approx(0.000000001)
     # do not show tolerance for wrong types
-    with pytest.raises((TypeError, TypingError)):
+    with pytest.raises(TypeError):
         assert not ape1('10.', 10.)
     assert math.isnan(ape1(0, 10.))
     assert not APE1.signed
@@ -244,7 +243,7 @@ def test_ape2():
     assert ape2(10.3999999, 10.) == approx(0.03846152)
     assert ape2(10., 10.00000001) == approx(0.000000001)
     # do not show tolerance for wrong types
-    with pytest.raises((TypeError, TypingError)):
+    with pytest.raises(TypeError):
         assert not ape2('10.', 10.)
     assert math.isnan(ape2(0, 10.))
     assert not APE2.signed
@@ -257,7 +256,7 @@ def test_pe1():
     assert pe1(10.3999999, 10.) == approx(-0.03846152)
     assert pe1(10., 10.00000001) == approx(0.000000001)
     # do not show tolerance for wrong types
-    with pytest.raises((TypeError, TypingError)):
+    with pytest.raises(TypeError):
         assert not pe1('10.', 10.)
     assert math.isnan(pe1(0, 10.))
     assert PE1.signed
@@ -274,7 +273,7 @@ def test_pe2():
     assert pe2(10.3999999, 10.) == approx(-0.03846152)
     assert pe2(10., 10.00000001) == approx(0.000000001)
     # do not show tolerance for wrong types
-    with pytest.raises((TypeError, TypingError)):
+    with pytest.raises(TypeError):
         assert not pe2('10.', 10.)
     assert math.isnan(pe2(0, 10.))
     assert PE2.signed

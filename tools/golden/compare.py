@@ -7,7 +7,7 @@ Rules (see docs/dev/modernization-plan.md):
   ``unknown_version(<hash>)``; numbers are compared token-wise and may differ by
   one unit in the last printed digit (or rtol 1e-9).
 * CSV/JSON: parsed and compared numerically (rtol 1e-9, NaN == NaN, ±inf == ±inf),
-  rows aligned by label. GAM exports (visualization data, fitted with pygam) use rtol 1e-3.
+  rows aligned by label. GAM exports (visualization data, fitted with pygam) use rtol 1e-5.
 * LaTeX/pickle: existence only. Figures: same set of file names.
 * Logs: set of distinct WARNING/ERROR messages; differences are reported, not failed.
 * ``error.json`` (known legacy crashes): candidate may reproduce or fix them
@@ -41,8 +41,9 @@ UNKNOWN_VERSION = re.compile(r'unknown_version\(-?\d+\)|unknown_version_[0-9a-f-
 NUMBER = re.compile(r'(?<![\w.])[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?(?![\w.])')
 
 RTOL = 1e-9
+MANIFEST = 'MANIFEST.txt'
 ATOL = 1e-12
-GAM_RTOL = 1e-3
+GAM_RTOL = 1e-5
 
 
 @dataclass
@@ -226,6 +227,8 @@ def compare_json(golden: Path, cand: Path, rtol: float) -> list[str]:
 # --------------------------------------------------------------- logs
 
 LOG_LINE = re.compile(r'^(WARNING|ERROR) (.*)$')
+PY_WARNING = re.compile(r'\.py:\d+: \w*Warning')
+ABS_PATH = re.compile(r'/[^\s\']*?/annotations/')
 
 
 def _log_messages(path: Path) -> set[str]:
@@ -235,7 +238,11 @@ def _log_messages(path: Path) -> set[str]:
     for line in path.read_text(encoding='utf-8', errors='replace').splitlines():
         m = LOG_LINE.match(line)
         if m:
-            msgs.add(UNKNOWN_VERSION.sub('X', f'{m.group(1)} {m.group(2)}')[:300])
+            msg = m.group(2)
+            if PY_WARNING.search(msg):
+                continue  # third-party library warnings captured via py.warnings
+            msg = ABS_PATH.sub('<path>/', msg)
+            msgs.add(UNKNOWN_VERSION.sub('X', f'{m.group(1)} {msg}')[:300])
     return msgs
 
 
@@ -260,9 +267,14 @@ def compare_scenario(gdir: Path, cdir: Path) -> Result:
 
     def files(root: Path) -> set[str]:
         return {p.relative_to(root).as_posix() for p in root.rglob('*')
-                if p.is_file() and p.name not in ('log.txt', 'timing.json')}
+                if p.is_file() and p.name not in ('log.txt', 'timing.json', MANIFEST)}
 
     gfiles, cfiles = files(gdir), files(cdir)
+    manifest = gdir / MANIFEST
+    if manifest.exists():
+        # slim golden (committed CI set): full file list in the manifest, only some contents present
+        gfiles = set(manifest.read_text(encoding='utf-8').split())
+        cfiles.discard(MANIFEST)
     for rel in sorted(gfiles - cfiles):
         reason = allowed_reason(res.scenario, rel, 'missing')
         (res.allowed if reason else res.failures).append(f'missing file {rel}' + (f' ({reason})' if reason else ''))
@@ -272,6 +284,8 @@ def compare_scenario(gdir: Path, cdir: Path) -> Result:
 
     for rel in sorted(gfiles & cfiles):
         g, c = gdir / rel, cdir / rel
+        if not g.exists():
+            continue  # slim golden: existence only
         suffix = g.suffix
         gam = '_gam_' in g.name
         rtol = GAM_RTOL if gam else RTOL

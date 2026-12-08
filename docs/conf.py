@@ -16,7 +16,7 @@ import sys
 from importlib.machinery import SourceFileLoader
 from datetime import date
 
-sys.path.insert(0, os.path.abspath('../'))
+sys.path.insert(0, os.path.abspath('../src'))
 
 # -- Project information -----------------------------------------------------
 
@@ -26,7 +26,7 @@ author = 'tempo_eval contributors'
 
 # The full version, including alpha/beta/rc tags
 tempo_eval_version = SourceFileLoader('tempo_eval.version',
-                                      '../tempo_eval/version.py').load_module()
+                                      '../src/tempo_eval/version.py').load_module()
 version = tempo_eval_version.short_version
 release = tempo_eval_version.version
 
@@ -81,10 +81,10 @@ intersphinx_mapping = {'python': ('https://docs.python.org/3', None),
                        'pygal': ('http://www.pygal.org/en/stable/', None),
                        'pandas': ('https://pandas.pydata.org/pandas-docs/stable/', None),
                        'pd': ('https://pandas.pydata.org/pandas-docs/stable/', None),
-                       'numpy': ('https://docs.scipy.org/doc/numpy/', None),
-                       'np': ('https://docs.scipy.org/doc/numpy/', None),
-                       'scipy': ('https://docs.scipy.org/doc/scipy/reference/', None),
-                       'matplotlib': ('http://matplotlib.org/', None),
+                       'numpy': ('https://numpy.org/doc/stable/', None),
+                       'np': ('https://numpy.org/doc/stable/', None),
+                       'scipy': ('https://docs.scipy.org/doc/scipy/', None),
+                       'matplotlib': ('https://matplotlib.org/stable/', None),
                        'jams': ('http://jams.readthedocs.io/en/stable/', None),
                        }
 

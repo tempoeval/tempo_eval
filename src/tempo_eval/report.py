@@ -21,11 +21,11 @@ import jams
 import markdown as mdown
 import numpy as np
 import pandas as pd
-import pkg_resources
 import pybtex.database
 from jams.util import smkdirs
 from pygam import LinearGAM
 
+from tempo_eval._paths import references_bib
 from tempo_eval.evaluation import read_reference_annotations, significant_difference, \
     item_ids_for_differing_annotations, fraction_lt_c_var, read_estimate_annotations, \
     items_lt_c_var, basic_statistics, list_reference_corpus_names, \
@@ -2164,7 +2164,7 @@ def _print_mean_stdev_table(md: MarkdownWriter,
         metric1.name + '_STDEV': [average_results1[ref_name][name][1][0] for name in index],
         metric2.name + '_MEAN': [average_results2[ref_name][name][0][0] for name in index],
         metric2.name + '_STDEV': [average_results2[ref_name][name][1][0] for name in index],
-    }, index=index).applymap(lambda x: x * scale_factor)  # make sure we have percent values!
+    }, index=index).map(lambda x: x * scale_factor)  # make sure we have percent values!
 
     values_df.index.name = 'Estimator'
 
@@ -2407,7 +2407,7 @@ def _extract_bibtex_entry(output_dir: str, cite_key: str) -> Tuple[str, str]:
     :return: name of created file, first cite key
     :raises ValueError: if the cite key cannot be found
     """
-    references_file = pkg_resources.resource_filename('tempo_eval', 'references.bib')
+    references_file = references_bib()
     database = pybtex.database.parse_file(references_file)
     if cite_key in database.entries:
         entry = database.entries[cite_key]

@@ -16,10 +16,9 @@ import jams
 import numpy as np
 import pandas as pd
 import statsmodels.stats.contingency_tables
-from numba import njit, objmode
 from scipy.stats import ttest_rel
 
-import tempo_eval
+from tempo_eval._paths import annotations_root
 from tempo_eval.parser.util import timestamps_to_bpm
 
 logger = logging.getLogger('tempo_eval')
@@ -236,13 +235,12 @@ class Metric:
                                                         estimated_tempo)
                                           for eval_function in eval_functions]
                     if estimated_tempo is not None and np.isnan(np.sum(comparison_results)):
-                        with objmode():
-                            logger.warning('Metric {} returned nan: '
-                                           'item={}, estimator={}, estimate={} BPM, '
-                                           'reference_version={}, reference={} BPM'
-                                           .format(self.name,
-                                                   item_id, estimator, estimated_tempo,
-                                                   groundtruth_version, reference_tempo))
+                        logger.warning('Metric {} returned nan: '
+                                       'item={}, estimator={}, estimate={} BPM, '
+                                       'reference_version={}, reference={} BPM'
+                                       .format(self.name,
+                                               item_id, estimator, estimated_tempo,
+                                               groundtruth_version, reference_tempo))
                     result[groundtruth_version][estimator][item_id] = comparison_results
         return result
 
@@ -286,7 +284,6 @@ class Metric:
         return averages
 
 
-@njit
 def equal1(reference_tempo: PlainTempo,
            estimated_tempo: Union[PlainTempo, None],
            tolerance: float = 0.04,
@@ -320,7 +317,6 @@ def equal1(reference_tempo: PlainTempo,
     return abs(reference_tempo*factor-estimated_tempo) <= (reference_tempo*factor * tolerance)
 
 
-@njit
 def equal2(reference_tempo: PlainTempo,
            estimated_tempo: Union[PlainTempo, None],
            tolerance: float = 0.04) -> bool:
@@ -352,7 +348,6 @@ def equal2(reference_tempo: PlainTempo,
            or equal1(reference_tempo, estimated_tempo, tolerance, 1.0 / 3.0)
 
 
-@njit
 def p_score(reference_tempo: MirexTempo,
             estimated_tempo: Union[MirexTempo, None],
             tolerance: float = 0.08) -> float:
@@ -366,7 +361,7 @@ def p_score(reference_tempo: MirexTempo,
     :param reference_tempo: (t1, t2, s1)
     :param estimated_tempo: (t1, t2, s1)
     :param tolerance: tolerance, e.g., ``0.08``
-    :return: score :math:`\in [0,1]`
+    :return: score :math:`\\in [0,1]`
     :rtype: float
 
     .. seealso::
@@ -382,7 +377,6 @@ def p_score(reference_tempo: MirexTempo,
                   tolerance=tolerance)[0]
 
 
-@njit
 def one_correct(reference_tempo: MirexTempo,
                 estimated_tempo: Union[MirexTempo, None],
                 tolerance: float = 0.08) -> bool:
@@ -395,7 +389,7 @@ def one_correct(reference_tempo: MirexTempo,
     :param reference_tempo: (t1, t2, s1)
     :param estimated_tempo: (t1, t2, s1)
     :param tolerance: tolerance, e.g., ``0.08``
-    :return: fraction :math:`\in [0,1]`
+    :return: fraction :math:`\\in [0,1]`
     :rtype: float
     """
     return _mirex(reference_tempo,
@@ -403,7 +397,6 @@ def one_correct(reference_tempo: MirexTempo,
                   tolerance=tolerance)[1]
 
 
-@njit
 def both_correct(reference_tempo: MirexTempo,
                  estimated_tempo: Union[MirexTempo, None],
                  tolerance: float = 0.08) -> bool:
@@ -416,7 +409,7 @@ def both_correct(reference_tempo: MirexTempo,
     :param reference_tempo: (t1, t2, s1)
     :param estimated_tempo: (t1, t2, s1)
     :param tolerance: tolerance, e.g., ``0.08``
-    :return: fraction :math:`\in [0,1]`
+    :return: fraction :math:`\\in [0,1]`
     :rtype: float
     """
     return _mirex(reference_tempo,
@@ -424,7 +417,6 @@ def both_correct(reference_tempo: MirexTempo,
                   tolerance=tolerance)[2]
 
 
-@njit
 def _mirex(reference_tempo: MirexTempo,
            estimated_tempo: Union[MirexTempo, None],
            tolerance=0.08) -> (float, bool, bool):
@@ -441,7 +433,6 @@ def _mirex(reference_tempo: MirexTempo,
         #                                 np.array([estimated_tempo[0], estimated_tempo[1]]), tol=tolerance)
 
 
-@njit
 def _mir_eval_detection(reference_tempi: MirexTempo,
                         reference_weight: float,
                         estimated_tempi: MirexTempo,
@@ -488,7 +479,6 @@ def _mir_eval_detection(reference_tempi: MirexTempo,
     return score, one, both
 
 
-@njit
 def pe1(reference_tempo: PlainTempo,
         estimated_tempo: Union[PlainTempo, None],
         factor: float = 1.0) -> float:
@@ -513,7 +503,6 @@ def pe1(reference_tempo: PlainTempo,
         return (estimated_tempo*factor-reference_tempo)/reference_tempo
 
 
-@njit
 def pe2(reference_tempo: PlainTempo,
         estimated_tempo: Union[PlainTempo, None]) -> float:
     """
@@ -547,7 +536,6 @@ def pe2(reference_tempo: PlainTempo,
     return pe1s[min(pe1s.keys())]
 
 
-@njit
 def ape1(reference_tempo: PlainTempo,
          estimated_tempo: Union[PlainTempo, None],
          factor: float = 1.0) -> float:
@@ -575,7 +563,6 @@ def ape1(reference_tempo: PlainTempo,
                    factor=factor))
 
 
-@njit
 def ape2(reference_tempo: PlainTempo,
          estimated_tempo: Union[PlainTempo, None]) -> float:
     """
@@ -605,7 +592,6 @@ def ape2(reference_tempo: PlainTempo,
     )
 
 
-@njit
 def oe1(reference_tempo: PlainTempo,
         estimated_tempo: Union[PlainTempo, None],
         factor: float = 1.0) -> float:
@@ -632,7 +618,6 @@ def oe1(reference_tempo: PlainTempo,
         return np.log2((estimated_tempo * factor) / reference_tempo)
 
 
-@njit
 def oe2(reference_tempo: PlainTempo,
         estimated_tempo: Union[PlainTempo, None]) -> float:
     """
@@ -666,7 +651,6 @@ def oe2(reference_tempo: PlainTempo,
     return oe1s[min(oe1s.keys())]
 
 
-@njit
 def aoe1(reference_tempo: PlainTempo,
          estimated_tempo: Union[PlainTempo, None],
          factor: float = 1.0) -> float:
@@ -692,7 +676,6 @@ def aoe1(reference_tempo: PlainTempo,
                    factor=factor))
 
 
-@njit
 def aoe2(reference_tempo: PlainTempo,
          estimated_tempo: Union[PlainTempo, None]) -> float:
     """
@@ -766,9 +749,7 @@ def get_data(file_name: str) -> str:
     :param file_name: file name
     :return: fill path
     """
-    packagedir = tempo_eval.__path__[0]
-    fullname = join(dirname(packagedir), file_name)
-    return fullname
+    return join(str(annotations_root().parent), file_name)
 
 
 def get_references_path(dataset: str = None,
@@ -782,12 +763,11 @@ def get_references_path(dataset: str = None,
     :param file_name: file name
     :return: path
     """
-    rel_path = join('annotations', 'references', dataset, folder_name)
+    path = join(str(annotations_root()), 'references', dataset, folder_name)
     if file_name is not None:
-        rel_path = join(rel_path, file_name)
-        return get_data(rel_path)
+        return join(path, file_name)
     else:
-        return get_data(rel_path) + os.sep
+        return path + os.sep
 
 
 def get_estimates_path(dataset: str = None,
@@ -801,14 +781,13 @@ def get_estimates_path(dataset: str = None,
     :param file_name: file name
     :return: path
     """
-    rel_path = join('annotations', 'estimates', dataset)
+    path = join(str(annotations_root()), 'estimates', dataset)
     if folder_name is not None:
-        rel_path = join(rel_path, folder_name)
+        path = join(path, folder_name)
     if file_name is not None:
-        rel_path = join(rel_path, file_name)
-        return get_data(rel_path)
+        return join(path, file_name)
     else:
-        return get_data(rel_path) + os.sep
+        return path + os.sep
 
 
 def list_reference_corpus_names() -> List[str]:
@@ -838,7 +817,7 @@ def list_reference_corpus_names() -> List[str]:
     .. seealso:: To actually read annotations, use
         :py:func:`~tempo_eval.read_reference_annotations`.
     """
-    path = join(dirname(tempo_eval.__path__[0]), 'annotations', 'references')
+    path = join(str(annotations_root()), 'references')
     return sorted([e for e in listdir(path) if not e.startswith('.') and isdir(join(path, e))])
 
 
@@ -869,7 +848,7 @@ def list_estimate_corpus_names() -> List[str]:
     .. seealso:: To actually read estimates, use
         :py:func:`~tempo_eval.read_estimate_annotations`.
     """
-    path = join(dirname(tempo_eval.__path__[0]), 'annotations', 'estimates')
+    path = join(str(annotations_root()), 'estimates')
     return sorted([e for e in listdir(path) if not e.startswith('.') and isdir(join(path, e))])
 
 
@@ -1591,7 +1570,6 @@ def basic_statistics(tempo_annotation_set: Annotations,
     return values_df
 
 
-@njit
 def sweet_octave(tempi: List[float]) -> Tuple[float, float]:
     """
     Calculate the *sweet octave*, i.e. the tempo interval ``[j,2j)`` that contains

@@ -9,12 +9,13 @@ from typing import List, Tuple
 import audioread
 import jams
 import numpy as np
-import pkg_resources
 import pybtex.database
+
+from tempo_eval._paths import references_bib
 
 
 def get_bibtex_entry(cite_key):
-    references_file = pkg_resources.resource_filename('tempo_eval', 'references.bib')
+    references_file = references_bib()
     database = pybtex.database.parse_file(references_file)
     if cite_key in database.entries:
         entry = database.entries[cite_key]

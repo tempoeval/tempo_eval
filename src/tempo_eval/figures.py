@@ -219,7 +219,7 @@ def _render_horizontal_bar_chart_matplotlib(file_names: Iterable[str],
 
     fig = plt.figure()
     if caption:
-        fig.canvas.set_window_title(caption)
+        fig.canvas.manager.set_window_title(caption)
     ax = fig.add_subplot(111)
     ax.set_title(values_df.name)
     ax.set_xlabel(x_axis_label)
@@ -410,7 +410,7 @@ def _render_line_graph_matplotlib(file_names: Iterable[str],
 
     fig = plt.figure()
     if caption:
-        fig.canvas.set_window_title(caption)
+        fig.canvas.manager.set_window_title(caption)
     fig.set_size_inches(7, 5 + (len(values_df.columns) // 2) * 0.2)  # allow extra space for legend
     ax = fig.add_subplot(111)
     ax.set_xlabel(values_df.index.name)
@@ -439,14 +439,14 @@ def _render_scatter_plot_matplotlib(file_names: Iterable[str],
 
     fig = plt.figure()
     if caption:
-        fig.canvas.set_window_title(caption)
+        fig.canvas.manager.set_window_title(caption)
     fig.set_size_inches(7, 5 + (len(values_df.columns) // 2) * 0.2)  # allow extra space for legend
     ax = fig.add_subplot(111)
     ax.set_xlabel(values_df.index.name)
     ax.set_ylabel(y_axis_label)
     ax.set_title(values_df.name)
-    ax.grid(b=True, which='major', linestyle='-')
-    ax.grid(b=True, which='minor', linestyle='--')
+    ax.grid(visible=True, which='major', linestyle='-')
+    ax.grid(visible=True, which='minor', linestyle='--')
     ax.set_ylim(chart_range[0], chart_range[1])
     # ax.set_xscale('log')
     # # Rewrite the x labels
@@ -490,14 +490,14 @@ def _render_scatter_plot_matplotlib(file_names: Iterable[str],
 
     fig = plt.figure()
     if caption:
-        fig.canvas.set_window_title(caption)
+        fig.canvas.manager.set_window_title(caption)
     fig.set_size_inches(7, 5 + (len(values_df.columns) // 2) * 0.2)  # allow extra space for legend
     ax = fig.add_subplot(111)
     ax.set_xlabel(values_df.index.name)
     ax.set_ylabel(y_axis_label)
     ax.set_title(values_df.name)
-    ax.grid(b=True, which='major', linestyle='-')
-    ax.grid(b=True, which='minor', linestyle='--')
+    ax.grid(visible=True, which='major', linestyle='-')
+    ax.grid(visible=True, which='minor', linestyle='--')
     ax.set_ylim(chart_range[0], chart_range[1])
     for column in values_df.columns:
         Xy = np.array([[v, d * factor]
@@ -538,7 +538,7 @@ def _render_linear_gam_plot_matplotlib(file_names: Iterable[str],
     plt.title(values_df.name)
 
     if caption:
-        fig.canvas.set_window_title(caption)
+        fig.canvas.manager.set_window_title(caption)
     fig.set_size_inches(7, 2 + len(values_df.columns) * 0.23)
     fig.text(0.98, 0.5, y_axis_label, ha='right',
              va='center', rotation='vertical')
@@ -552,8 +552,8 @@ def _render_linear_gam_plot_matplotlib(file_names: Iterable[str],
             ax.set_xlabel(values_df.index.name)
 
         ax.set_ylabel(column, rotation='horizontal', ha='right')
-        ax.grid(b=True, which='major', linestyle='-')
-        ax.grid(b=True, which='minor', linestyle='--')
+        ax.grid(visible=True, which='major', linestyle='-')
+        ax.grid(visible=True, which='minor', linestyle='--')
         ax.set_ylim(chart_range[0], chart_range[1])
 
         ax.fill_between(values_df.index.values,
@@ -579,10 +579,10 @@ def _render_violin_plot_matplotlib(file_names: Iterable[str],
 
     fig = plt.figure()
     if caption:
-        fig.canvas.set_window_title(caption)
+        fig.canvas.manager.set_window_title(caption)
     fig.set_size_inches(7, 5 + (len(values_df.columns) // 2) * 0.2)  # allow extra space for legend
     ax = fig.add_subplot(111)
-    ax.grid(b=True)
+    ax.grid(visible=True)
     ax.set_axisbelow(True)
     ax.set_ylabel(values_df.index.name)
     ax.set_xlabel(axis_label)
@@ -630,10 +630,10 @@ def _render_tag_violin_plot_matplotlib(file_names: Iterable[str],
 
     fig = plt.figure()
     if caption:
-        fig.canvas.set_window_title(caption)
+        fig.canvas.manager.set_window_title(caption)
     fig.set_size_inches(7, 5 + len(one_df.columns) * 0.2)  # allow extra space for legend
     ax = fig.add_subplot(111)
-    ax.grid(b=True, axis='x')
+    ax.grid(visible=True, axis='x')
     ax.set_axisbelow(True)
     ax.set_ylabel(one_df.index.name)
     ax.set_xlabel(axis_label)
