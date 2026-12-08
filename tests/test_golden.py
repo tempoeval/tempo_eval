@@ -2,20 +2,42 @@
 Characterization tests: generated reports and API results must match the goldens
 produced by the legacy (published) code base. See docs/dev/modernization-plan.md.
 
-Goldens: ``tests/golden/`` (CI subset of tools/golden/generate.py output, md/csv/json only).
+Goldens: ``tests/golden.tar.xz`` (CI subset of tools/golden/generate.py output created with
+tools/golden/slim.py: md/html/csv contents plus a manifest of all produced files).
 Set ``TEMPO_EVAL_GOLDEN_KEEP=<dir>`` to keep the candidate output for inspection.
 """
 
+import hashlib
 import os
 import subprocess
 import sys
+import tarfile
+import tempfile
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
-GOLDEN = ROOT / 'tests' / 'golden'
+ARCHIVE = ROOT / 'tests' / 'golden.tar.xz'
 TOOLS = ROOT / 'tools' / 'golden'
+
+
+def _extract_goldens() -> Path:
+    """Extract the golden archive once per archive version (safe with pytest-xdist)."""
+    digest = hashlib.sha256(ARCHIVE.read_bytes()).hexdigest()[:16]
+    target = Path(tempfile.gettempdir()) / f'tempo_eval_golden_{digest}'
+    if not target.exists():
+        tmp = Path(tempfile.mkdtemp(prefix='tempo_eval_golden_'))
+        with tarfile.open(ARCHIVE, 'r:xz') as tar:
+            tar.extractall(tmp, filter='data')
+        try:
+            os.rename(tmp, target)
+        except OSError:
+            pass  # extracted concurrently by another worker
+    return target / 'golden'
+
+
+GOLDEN = _extract_goldens()
 
 sys.path.insert(0, str(TOOLS))
 import compare  # noqa: E402

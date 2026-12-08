@@ -4,7 +4,8 @@ keeps md/html/csv/json/log/error files of the selected scenarios and writes a
 ``MANIFEST.txt`` with the complete list of produced files (figures, latex, pickle)
 so that their existence is still verified.
 
-Usage: python tools/golden/slim.py FULL_GOLDEN_DIR tests/golden SCENARIO_PATTERN...
+Usage: python tools/golden/slim.py FULL_GOLDEN_DIR OUT_DIR SCENARIO_PATTERN...
+       tar -C OUT_DIR/.. -cf - golden | xz -9 > tests/golden.tar.xz
 """
 
 import fnmatch
@@ -12,7 +13,7 @@ import shutil
 import sys
 from pathlib import Path
 
-KEEP_SUFFIXES = {'.md', '.html', '.csv', '.json'}
+KEEP_SUFFIXES = {'.md', '.html', '.csv'}  # json/latex/pickle duplicate the csv content
 KEEP_NAMES = {'log.txt', 'error.json'}
 
 
