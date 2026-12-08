@@ -1,5 +1,6 @@
 import logging
 import os
+from os import listdir
 from os.path import join, exists, dirname, basename
 
 import jams
@@ -241,3 +242,51 @@ def test_print_corpus_report(tmpdir):
     # print_corpus_report('lmd_tempo', output_dir=output_dir, validate=False)
     # print_corpus_report('smc_mirex', output_dir=output_dir, validate=False)
     # print_corpus_report('wjd', output_dir=output_dir, validate=False)
+
+
+FIXTURES = join(dirname(dirname(__file__)), 'tools', 'golden', 'fixtures')
+
+
+@pytest.mark.parametrize(
+    ('fixture', 'expected'),
+    [
+        # used to fail with IndexError (fixed in 0.2.0)
+        ('two_estimators', 'Because reference annotations are not available, we treat the *estimate*'),
+        # used to fail with ZeroDivisionError (fixed in 0.2.0)
+        ('three_estimators', 'It has the highest Mean Mutual Agreement (MMA)'),
+    ],
+)
+def test_print_report_estimates_only(tmpdir, fixture, expected):
+    output_dir = str(tmpdir)
+    report = print_report(
+        output_dir=output_dir, validate=False, estimates_dir=join(FIXTURES, fixture), size=Size.S, format='markdown'
+    )
+    assert exists(report)
+    corpus_reports = [f for f in listdir(output_dir) if f.endswith('.md') and f != 'index.md']
+    assert len(corpus_reports) == 1
+    with open(join(output_dir, corpus_reports[0]), encoding='utf-8') as r:
+        assert expected in r.read().replace('\n', ' ')
+
+
+def test_highest_mma_split_similar_names():
+    from tempo_eval.report import _highest_mma_split
+
+    def annotations(*tempi):
+        result = {}
+        for i, tempo in enumerate(tempi):
+            jam = jams.JAMS()
+            jam.file_metadata.duration = 10.0
+            annotation = jams.Annotation(namespace='tempo')
+            annotation.append(time=0.0, duration=10.0, value=tempo, confidence=1.0)
+            result[f'item{i}'] = annotation
+        return result
+
+    # all versions share the same prefix, so all are "similar" -> compare with all others
+    estimates = {
+        'corpus/a': annotations(100.0, 120.0, 90.0),
+        'corpus/b': annotations(100.0, 120.0, 91.0),
+        'corpus/c': annotations(100.0, 60.0, 200.0),
+    }
+    references, rest = _highest_mma_split(estimates)
+    assert list(references) == ['corpus/a']
+    assert sorted(rest) == ['corpus/b', 'corpus/c']

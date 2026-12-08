@@ -111,6 +111,8 @@ def worker_index(size, out_dir):
         return join(output_dir, corpus_name + '.md')
 
     report.print_corpus_report = fake_corpus_report
+    if hasattr(report, '_print_corpus_report'):  # refactored report package
+        report._print_corpus_report = fake_corpus_report
     t0 = time.time()
     report.print_report(output_dir=out_dir, validate=False, size=_size(size))
     with open(join(out_dir, 'timing.json'), 'w') as f:
@@ -180,9 +182,11 @@ CUSTOM_SCENARIOS = {
 
 def _enc(o):
     """JSON-encode with exact float round trip and NaN/inf as strings."""
+    from collections.abc import Mapping
+
     import numpy as np
 
-    if isinstance(o, dict):
+    if isinstance(o, Mapping):
         return {str(k): _enc(v) for k, v in sorted(o.items(), key=lambda kv: str(kv[0]))}
     if isinstance(o, (set, frozenset)):
         return sorted(_enc(v) for v in o)

@@ -12,6 +12,7 @@ import numpy as np
 import pybtex.database
 
 from tempo_eval._paths import references_bib
+from tempo_eval.annotations import timestamps_to_bpm  # noqa: F401 - re-exported for the parsers
 
 
 def get_bibtex_entry(cite_key):
@@ -113,29 +114,6 @@ def _get_duration(file_names, base, dirpath):
         except:
             print('Failed to read audio file {}'.format(audio_file_name), file=sys.stderr)
     return None, None
-
-
-def timestamps_to_bpm(timestamps: List[float], meter: int = 1) -> Tuple[float, float, float, float]:
-    if meter < 1:
-        raise ValueError('meter must be greater than 0: {}'.format(meter))
-    ibis = []
-    for position in range(meter):
-        corresponding = corresponding_timestamps(timestamps, meter, position)
-        ibis.extend(
-            [
-                inter_beat_interval_to_bpm(timestamp, meter=meter)
-                for timestamp in inter_timestamp_intervals(corresponding)
-            ]
-        )
-        # ibis.extend([timestamp for timestamp in inter_beat_intervals(corresponding)])
-    if len(ibis) == 0:
-        print('No IBIs found for timestamps {}'.format(timestamps), file=sys.stderr)
-    ibis_median = median(ibis)
-    ibis_mean = mean(ibis)
-    ibis_stdev = stdev(ibis)
-    # ibis_c_var = ibis_stdev/ibis_mean
-    c_var = float(np.std(np.array(ibis) / ibis_mean))
-    return ibis_median, ibis_mean, ibis_stdev, c_var
 
 
 def inter_beat_interval_to_bpm(seconds, meter=1):
