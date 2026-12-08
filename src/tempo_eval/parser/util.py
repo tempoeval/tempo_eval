@@ -38,7 +38,7 @@ def create_jam(annotation_file_name, audio_base_dir, artist=None, title=None, re
         jam.file_metadata.duration = duration
     elif audio_base_dir is not None and duration is None:
         base = get_base(annotation_file_name)
-        for (dirpath, _, filenames) in walk(audio_base_dir):
+        for dirpath, _, filenames in walk(audio_base_dir):
             audio_file_name, duration = _get_duration(filenames, base, dirpath)
             if duration is not None:
                 jam.file_metadata.identifiers = {'file': audio_file_name}
@@ -69,15 +69,9 @@ def create_tempo_annotation(tempo1, tempo2=0.0, confidence1=1.0, license=None):
     tempo = jams.Annotation(namespace='tempo')
     if license:
         tempo.sandbox = {'license': license}
-    tempo.append(time=0.0,
-                 duration='nan',
-                 value=tempo1,
-                 confidence=confidence1)
+    tempo.append(time=0.0, duration='nan', value=tempo1, confidence=confidence1)
     if tempo2 != 0.0:
-        tempo.append(time=0.0,
-                     duration='nan',
-                     value=tempo2,
-                     confidence=1.0 - confidence1)
+        tempo.append(time=0.0, duration='nan', value=tempo2, confidence=1.0 - confidence1)
     return tempo
 
 
@@ -127,14 +121,19 @@ def timestamps_to_bpm(timestamps: List[float], meter: int = 1) -> Tuple[float, f
     ibis = []
     for position in range(meter):
         corresponding = corresponding_timestamps(timestamps, meter, position)
-        ibis.extend([inter_beat_interval_to_bpm(timestamp, meter=meter) for timestamp in inter_timestamp_intervals(corresponding)])
+        ibis.extend(
+            [
+                inter_beat_interval_to_bpm(timestamp, meter=meter)
+                for timestamp in inter_timestamp_intervals(corresponding)
+            ]
+        )
         # ibis.extend([timestamp for timestamp in inter_beat_intervals(corresponding)])
     if len(ibis) == 0:
         print('No IBIs found for timestamps {}'.format(timestamps), file=sys.stderr)
     ibis_median = median(ibis)
     ibis_mean = mean(ibis)
     ibis_stdev = stdev(ibis)
-    #ibis_c_var = ibis_stdev/ibis_mean
+    # ibis_c_var = ibis_stdev/ibis_mean
     c_var = float(np.std(np.array(ibis) / ibis_mean))
     return ibis_median, ibis_mean, ibis_stdev, c_var
 
@@ -145,8 +144,8 @@ def inter_beat_interval_to_bpm(seconds, meter=1):
 
 def inter_timestamp_intervals(timestamps):
     ibis = []
-    for i in range(len(timestamps)-1):
-        ibis.append(timestamps[i+1] - timestamps[i])
+    for i in range(len(timestamps) - 1):
+        ibis.append(timestamps[i + 1] - timestamps[i])
     return ibis
 
 
@@ -166,16 +165,20 @@ def create_annotator(bibtex):
             if entry:
                 entries.append(entry)
             else:
-                print('Failed to find bibtex entry for cite-key \'{}\'. '
-                      'Please make sure it occurs in file tempo_eval/references.bib.'.format(bibtex))
+                print(
+                    "Failed to find bibtex entry for cite-key '{}'. "
+                    'Please make sure it occurs in file tempo_eval/references.bib.'.format(bibtex)
+                )
         else:
             for b in bibtex:
                 entry = get_bibtex_entry(b)
                 if entry:
                     entries.append(entry)
                 else:
-                    print('Failed to find bibtex entry for cite-key \'{}\'. '
-                          'Please make sure it occurs in file tempo_eval/references.bib.'.format(bibtex))
+                    print(
+                        "Failed to find bibtex entry for cite-key '{}'. "
+                        'Please make sure it occurs in file tempo_eval/references.bib.'.format(bibtex)
+                    )
         if len(entries) == 1:
             annotator = {'bibtex': entries[0]}
         elif len(entries) > 1:

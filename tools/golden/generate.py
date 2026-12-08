@@ -16,6 +16,7 @@ Usage::
 Each report scenario runs in its own subprocess, writes into its own directory
 ``OUT_DIR/reports/<scenario>/`` and captures the ``tempo_eval`` log into ``log.txt``.
 """
+
 import argparse
 import json
 import logging
@@ -51,6 +52,7 @@ def _deterministic_walk():
     file system. With TEMPO_EVAL_GOLDEN_SHUFFLE=1 the order is *reversed* instead,
     which is used to detect order-dependent output (determinism check)."""
     import tempo_eval.evaluation as ev
+
     reverse = os.environ.get('TEMPO_EVAL_GOLDEN_SHUFFLE') == '1'
     original_walk = os.walk
 
@@ -78,19 +80,21 @@ def _setup_logging(log_file):
 
 def _size(name):
     from tempo_eval.report import Size
+
     return Size[name]
 
 
 # ---------------------------------------------------------------- workers
 
+
 def worker_report(corpus, size, fmt, out_dir):
     """Run in a subprocess: one corpus report."""
     from tempo_eval.report import print_corpus_report
+
     os.makedirs(out_dir, exist_ok=True)
     _setup_logging(join(out_dir, 'log.txt'))
     t0 = time.time()
-    print_corpus_report(corpus, output_dir=out_dir, validate=False,
-                        format=fmt, size=_size(size))
+    print_corpus_report(corpus, output_dir=out_dir, validate=False, format=fmt, size=_size(size))
     with open(join(out_dir, 'timing.json'), 'w') as f:
         json.dump({'seconds': time.time() - t0}, f)
 
@@ -99,6 +103,7 @@ def worker_index(size, out_dir):
     """Run in a subprocess: index page incl. all-corpora tempo variation,
     without re-generating every corpus report."""
     import tempo_eval.report as report
+
     os.makedirs(out_dir, exist_ok=True)
     _setup_logging(join(out_dir, 'log.txt'))
 
@@ -117,6 +122,7 @@ def worker_custom(scenario, out_dir):
     Scenarios listed in KNOWN_LEGACY_ERRORS record the raised exception in ``error.json``
     instead of failing."""
     from tempo_eval.report import print_report
+
     os.makedirs(out_dir, exist_ok=True)
     _setup_logging(join(out_dir, 'log.txt'))
     try:
@@ -143,17 +149,21 @@ def _worker_custom(scenario, out_dir, print_report):
 # Scenarios that crash in the legacy code (bugs). The golden records the exception;
 # the modernized code is allowed to fix them (documented in docs/changes.rst).
 KNOWN_LEGACY_ERRORS = {
-    'custom_two_estimators',    # IndexError: list(tempo_references.keys())[1] on a 1-element dict
+    'custom_two_estimators',  # IndexError: list(tempo_references.keys())[1] on a 1-element dict
     'custom_three_estimators',  # ZeroDivisionError in _highest_mma_split: corpus prefix makes all
-                                # user-provided versions "similar"
+    # user-provided versions "similar"
 }
 
 CUSTOM_SCENARIOS = {
     # user estimates + references for a new corpus, all sizes
     'custom_new_corpus_S': dict(estimates_dir='new_corpus/est', references_dir='new_corpus/ref', size='S'),
     'custom_new_corpus_XL': dict(estimates_dir='new_corpus/est', references_dir='new_corpus/ref', size='XL'),
-    'custom_new_corpus_basename_ids': dict(estimates_dir='new_corpus/est', references_dir='new_corpus/ref',
-                                           size='L', include_relative_dir_in_item_id=False),
+    'custom_new_corpus_basename_ids': dict(
+        estimates_dir='new_corpus/est',
+        references_dir='new_corpus/ref',
+        size='L',
+        include_relative_dir_in_item_id=False,
+    ),
     # only estimates, two estimators -> alphanumeric split
     'custom_two_estimators': dict(estimates_dir='two_estimators', size='XL'),
     # only estimates, three estimators -> highest MMA split
@@ -167,9 +177,11 @@ CUSTOM_SCENARIOS = {
 
 # ---------------------------------------------------------------- API goldens
 
+
 def _enc(o):
     """JSON-encode with exact float round trip and NaN/inf as strings."""
     import numpy as np
+
     if isinstance(o, dict):
         return {str(k): _enc(v) for k, v in sorted(o.items(), key=lambda kv: str(kv[0]))}
     if isinstance(o, (set, frozenset)):
@@ -192,8 +204,11 @@ def _enc(o):
     if o is None:
         return None
     if hasattr(o, 'to_dict'):
-        return {'__frame__': _enc(o.reset_index().to_dict(orient='list')),
-                'index_name': o.index.name, 'columns': [str(c) for c in o.columns]}
+        return {
+            '__frame__': _enc(o.reset_index().to_dict(orient='list')),
+            'index_name': o.index.name,
+            'columns': [str(c) for c in o.columns],
+        }
     return repr(o)
 
 
@@ -201,6 +216,7 @@ def worker_api(out_dir):
     import numpy as np
     import tempo_eval as te
     from tempo_eval import evaluation as ev
+
     os.makedirs(out_dir, exist_ok=True)
     _setup_logging(join(out_dir, 'log.txt'))
 
@@ -208,8 +224,34 @@ def worker_api(out_dir):
 
     # scalar metric functions on an edge-case grid
     refs = [0.0, 1e-3, 30.0, 60.0, 100.0, 120.0, 133.33, 200.0, 300.0]
-    ests = [None, -10.0, 0.0, 1e-3, 15.0, 29.0, 30.0, 40.0, 50.0, 59.0, 60.0, 61.2, 62.5, 100.0, 104.0, 104.1,
-            120.0, 180.0, 200.0, 240.0, 300.0, 333.0, 360.0, 400.0, 600.0, float('inf')]
+    ests = [
+        None,
+        -10.0,
+        0.0,
+        1e-3,
+        15.0,
+        29.0,
+        30.0,
+        40.0,
+        50.0,
+        59.0,
+        60.0,
+        61.2,
+        62.5,
+        100.0,
+        104.0,
+        104.1,
+        120.0,
+        180.0,
+        200.0,
+        240.0,
+        300.0,
+        333.0,
+        360.0,
+        400.0,
+        600.0,
+        float('inf'),
+    ]
     tols = [0.0, 0.04, 0.08, 0.5, 1.0]
     for name in ['equal1', 'equal2', 'ape1', 'ape2', 'pe1', 'pe2', 'oe1', 'oe2', 'aoe1', 'aoe2']:
         fn = getattr(te, name)
@@ -230,8 +272,7 @@ def worker_api(out_dir):
         results['scalar_' + name] = rows
 
     mirex_refs = [(60.0, 120.0, 0.3), (0.0, 120.0, 0.0), (80.0, 160.0, 1.0), (100.0, 100.0, 0.5)]
-    mirex_ests = [None, (60.0, 120.0, 0.5), (0.0, 0.0, 1.0), (121.0, 240.0, 0.5), (55.0, 125.0, 0.1),
-                  (80.0, 0.0, 1.0)]
+    mirex_ests = [None, (60.0, 120.0, 0.5), (0.0, 0.0, 1.0), (121.0, 240.0, 0.5), (55.0, 125.0, 0.1), (80.0, 0.0, 1.0)]
     for name in ['p_score', 'one_correct', 'both_correct']:
         fn = getattr(te, name)
         rows = []
@@ -246,16 +287,36 @@ def worker_api(out_dir):
 
     for name in ['is_single_bpm', 'is_mirex_style']:
         fn = getattr(te, name)
-        results['scalar_' + name] = [[repr(v), fn(v)] for v in
-                                     [None, 0.0, 120.0, -1.0, 6000.0, 'x', (1.0, 2.0, 0.5), (1.0, 2.0),
-                                      [1.0, 2.0, 0.5], (1.0, 2.0, 1.5), (-1.0, 2.0, 0.5)]]
+        results['scalar_' + name] = [
+            [repr(v), fn(v)]
+            for v in [
+                None,
+                0.0,
+                120.0,
+                -1.0,
+                6000.0,
+                'x',
+                (1.0, 2.0, 0.5),
+                (1.0, 2.0),
+                [1.0, 2.0, 0.5],
+                (1.0, 2.0, 1.5),
+                (-1.0, 2.0, 0.5),
+            ]
+        ]
 
     results['sweet_octave'] = [
-        list(ev.sweet_octave(t)) for t in
-        [[100.0], [60.0, 120.0, 121.0, 240.0], [1.5, 2.5, 3.5, 300.0, float('nan')],
-         [50.0, 99.9, 100.0, 199.9, 200.0, float('inf')], list(np.linspace(30, 300, 97))]]
+        list(ev.sweet_octave(t))
+        for t in [
+            [100.0],
+            [60.0, 120.0, 121.0, 240.0],
+            [1.5, 2.5, 3.5, 300.0, float('nan')],
+            [50.0, 99.9, 100.0, 199.9, 200.0, float('inf')],
+            list(np.linspace(30, 300, 97)),
+        ]
+    ]
 
     from tempo_eval.parser.util import timestamps_to_bpm
+
     rng = np.random.RandomState(0)
     ts_cases = []
     for meter in [1, 2, 3, 4]:
@@ -264,19 +325,33 @@ def worker_api(out_dir):
     results['timestamps_to_bpm'] = ts_cases
 
     results['fraction_lt_thresholds'] = ev.fraction_lt_thresholds(
-        [0.1, 0.2, 0.2, 0.5, float('inf')], [0.0, 0.1, 0.15, 0.2, 0.5, 1.0])
+        [0.1, 0.2, 0.2, 0.5, float('inf')], [0.0, 0.1, 0.15, 0.2, 0.5, 1.0]
+    )
 
-    metrics = [te.ACC1, te.ACC2, te.APE1, te.APE2, te.PE1, te.PE2, te.OE1, te.OE2, te.AOE1, te.AOE2,
-               te.PSCORE, te.ONE_CORRECT, te.BOTH_CORRECT]
+    metrics = [
+        te.ACC1,
+        te.ACC2,
+        te.APE1,
+        te.APE2,
+        te.PE1,
+        te.PE2,
+        te.OE1,
+        te.OE2,
+        te.AOE1,
+        te.AOE2,
+        te.PSCORE,
+        te.ONE_CORRECT,
+        te.BOTH_CORRECT,
+    ]
     tolerances = list(np.arange(0.0, 0.11, 0.01))
 
     for corpus in API_CORPORA:
         c = {}
         est = te.read_estimate_annotations(corpus, validate=False)
         try:
-            ref = te.read_reference_annotations(corpus, namespace=['tempo', 'beat', 'tag_open',
-                                                                   'tag_gtzan', 'tag_fma_genre'],
-                                                validate=False)
+            ref = te.read_reference_annotations(
+                corpus, namespace=['tempo', 'beat', 'tag_open', 'tag_gtzan', 'tag_fma_genre'], validate=False
+            )
         except FileNotFoundError:
             ref = {}
         tempo_ref = ref.get('tempo', {})
@@ -288,10 +363,12 @@ def worker_api(out_dir):
         if tempo_ref:
             c['basic_statistics_ref'] = ev.basic_statistics(tempo_ref)
             c['items_in_tempo_intervals'] = ev.items_in_tempo_intervals(tempo_ref)
-            c['extract_tempo'] = {v: {i: te.extract_tempo(a) for i, a in items.items()}
-                                  for v, items in tempo_ref.items()}
-            c['extract_tempi_and_salience'] = {v: {i: te.extract_tempi_and_salience(a) for i, a in items.items()}
-                                               for v, items in tempo_ref.items()}
+            c['extract_tempo'] = {
+                v: {i: te.extract_tempo(a) for i, a in items.items()} for v, items in tempo_ref.items()
+            }
+            c['extract_tempi_and_salience'] = {
+                v: {i: te.extract_tempi_and_salience(a) for i, a in items.items()} for v, items in tempo_ref.items()
+            }
             for m in metrics:
                 mr = {}
                 ref_tempi = m.extract_tempi(tempo_ref)
@@ -300,15 +377,19 @@ def worker_api(out_dir):
                 res = m.eval_tempi(ref_tempi, est_tempi)
                 mr['eval'] = res
                 mr['averages'] = m.averages(res)
-                mr['averages_filtered'] = m.averages(res, item_id_filter=lambda v, i: hash(i) % 2 == 0
-                                                     if False else i[:1] < 'm')
+                mr['averages_filtered'] = m.averages(
+                    res, item_id_filter=lambda v, i: hash(i) % 2 == 0 if False else i[:1] < 'm'
+                )
                 if m.significant_difference_function is not None:
                     mr['significance'] = ev.significant_difference(m, res)
                 if m.name.startswith('Accuracy') or m.unit is None and m.name != 'P-Score':
                     mr['differing'] = ev.item_ids_for_differing_annotations(res)
                 if m in (te.ACC1, te.ACC2, te.PSCORE, te.APE2, te.OE2):
-                    res_t = m.eval_tempi(ref_tempi, est_tempi, tolerances=tolerances) \
-                        if m.name in ('Accuracy1', 'Accuracy2', 'P-Score') else None
+                    res_t = (
+                        m.eval_tempi(ref_tempi, est_tempi, tolerances=tolerances)
+                        if m.name in ('Accuracy1', 'Accuracy2', 'P-Score')
+                        else None
+                    )
                     if res_t is not None:
                         mr['eval_tolerances'] = res_t
                         mr['averages_tolerances'] = m.averages(res_t)
@@ -318,8 +399,9 @@ def worker_api(out_dir):
             c['c_var'] = ev.extract_c_var_from_beats(beat)
             c['fraction_lt_c_var'] = ev.fraction_lt_c_var(c['c_var'])
             c['items_lt_c_var'] = ev.items_lt_c_var(beat)
-            c['extract_tempo_from_beats'] = {v: {i: list(te.extract_tempo_from_beats(a)) for i, a in items.items()}
-                                             for v, items in beat.items()}
+            c['extract_tempo_from_beats'] = {
+                v: {i: list(te.extract_tempo_from_beats(a)) for i, a in items.items()} for v, items in beat.items()
+            }
         tags = {k: ref[k] for k in ('tag_open', 'tag_gtzan', 'tag_fma_genre') if k in ref}
         if tags:
             c['items_per_tag'] = {k: ev.items_per_tag(v) for k, v in tags.items()}
@@ -334,6 +416,7 @@ def worker_api(out_dir):
 
 # ---------------------------------------------------------------- driver
 
+
 def _run(cmd_args, src, env_extra=None):
     env = dict(os.environ)
     env['PYTHONPATH'] = src + (os.pathsep + env['PYTHONPATH'] if env.get('PYTHONPATH') else '')
@@ -345,8 +428,13 @@ def _run(cmd_args, src, env_extra=None):
     if env_extra:
         env.update(env_extra)
     t0 = time.time()
-    p = subprocess.run([sys.executable, abspath(__file__), '--worker'] + cmd_args, env=env,
-                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    p = subprocess.run(
+        [sys.executable, abspath(__file__), '--worker'] + cmd_args,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
     return cmd_args, p.returncode, time.time() - t0, p.stdout[-3000:]
 
 
@@ -363,8 +451,7 @@ def main():
 
     if args.worker is not None:
         kind, *rest = args.worker
-        {'report': worker_report, 'index': worker_index,
-         'custom': worker_custom, 'api': worker_api}[kind](*rest)
+        {'report': worker_report, 'index': worker_index, 'custom': worker_custom, 'api': worker_api}[kind](*rest)
         return
 
     src = abspath(args.src) if args.src else dirname(dirname(HERE))
@@ -378,6 +465,7 @@ def main():
     else:
         sys.path.insert(0, src)
         from tempo_eval import list_reference_corpus_names, list_estimate_corpus_names
+
         corpora = sorted(set(list_reference_corpus_names()) | set(list_estimate_corpus_names()))
 
     jobs = []

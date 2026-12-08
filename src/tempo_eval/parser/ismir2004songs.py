@@ -36,26 +36,28 @@ def parse_ismir2004(input_audio_dir):
 
 
 def _artist_release_title(file_name):
-    file_name = file_name.replace('/20sec/', '/')\
-        .replace('/20-sec/', '/')\
-        .replace('/20 sec/', '/')\
-        .replace('_', ' ')\
+    file_name = (
+        file_name.replace('/20sec/', '/')
+        .replace('/20-sec/', '/')
+        .replace('/20 sec/', '/')
+        .replace('_', ' ')
         .replace('.wav', '')
+    )
     splits = file_name.split('/')
     parts = len(splits)
     pos = 1
     if parts < 5:
         # lets not make this too complicated
         # most of this is guessing anyway
-        title = splits[parts-pos]
+        title = splits[parts - pos]
         release = ''
         artist = ''
     else:
-        title = splits[parts-pos]
+        title = splits[parts - pos]
         pos += 1
-        release = splits[parts-pos]
+        release = splits[parts - pos]
         pos += 1
-        artist = splits[parts-pos]
+        artist = splits[parts - pos]
     return artist, release, title
 
 
@@ -68,8 +70,11 @@ def _create_ismir2004_annotation(bpm):
         data_source='manual annotation',
         annotation_tools='derived from beat annotations',
         annotation_rules='median of inter beat intervals',
-        annotator={'bibtex': get_bibtex_entry('Gouyon2006'),
-                   'ref_url': 'http://mtg.upf.edu//ismir2004_auco/contest/tempoContest/node6.html'})
+        annotator={
+            'bibtex': get_bibtex_entry('Gouyon2006'),
+            'ref_url': 'http://mtg.upf.edu//ismir2004_auco/contest/tempoContest/node6.html',
+        },
+    )
     return tempo
 
 

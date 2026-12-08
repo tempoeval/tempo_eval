@@ -6,8 +6,7 @@ from os.path import join, basename, exists
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import timestamps_to_bpm, create_tempo_annotation, get_bibtex_entry, \
-    create_jam
+from tempo_eval.parser.util import timestamps_to_bpm, create_tempo_annotation, get_bibtex_entry, create_jam
 from tempo_eval.evaluation import get_references_path
 
 
@@ -21,7 +20,7 @@ def parse_holzapfel2012():
     smkdirs(output_dir)
     input_annotation_dir = get_references_path('smc_mirex', 'holzapfel2012')
 
-    for (dirpath, _, filenames) in walk(input_annotation_dir):
+    for dirpath, _, filenames in walk(input_annotation_dir):
         for filename in [f for f in filenames if f.endswith('.jams')]:
             jams_file = join(output_dir, filename)
             jam = jams.load(join(dirpath, filename))
@@ -89,8 +88,8 @@ def _create_percival2014_tempo_annotation(bpm):
         data_source='manual annotation',
         annotation_tools='derived from beat annotations',
         annotation_rules='unknown',
-        annotator={'bibtex': get_bibtex_entry('Percival2014'),
-                   'ref_url': 'http://www.marsyas.info/tempo/'})
+        annotator={'bibtex': get_bibtex_entry('Percival2014'), 'ref_url': 'http://www.marsyas.info/tempo/'},
+    )
     return tempo
 
 
@@ -103,8 +102,11 @@ def _create_holzapfel2012_tempo_annotation(bpm):
         data_source='manual annotation',
         annotation_tools='derived from beat annotations',
         annotation_rules='median of inter beat intervals',
-        annotator={'bibtex': get_bibtex_entry('Holzapfel2012'),
-                   'ref_url': 'https://repositorio.inesctec.pt/bitstream/123456789/2539/1/PS-07771.pdf'})
+        annotator={
+            'bibtex': get_bibtex_entry('Holzapfel2012'),
+            'ref_url': 'https://repositorio.inesctec.pt/bitstream/123456789/2539/1/PS-07771.pdf',
+        },
+    )
     return tempo
 
 

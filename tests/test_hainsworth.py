@@ -2,8 +2,7 @@ from tempo_eval.parser.hainsworth import _derive_beats, _derive_meter
 
 
 def test_derive_beats():
-    timestamps = [20064, 46050, 71272, 97640, 124678,
-                  152018, 178895, 204642, 231774, 258143, 284129]
+    timestamps = [20064, 46050, 71272, 97640, 124678, 152018, 178895, 204642, 231774, 258143, 284129]
 
     downbeat_indices = [4, 8, 12]
     beats = _derive_beats(timestamps, 4, downbeat_indices)

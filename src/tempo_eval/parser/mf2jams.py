@@ -13,11 +13,14 @@ from tempo_eval.evaluation import get_estimates_path
 def parse():
     parser = argparse.ArgumentParser(
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        description='Converts .mf files containing multiple BPM values (one per audio file) to jams.')
+        description='Converts .mf files containing multiple BPM values (one per audio file) to jams.',
+    )
 
-    parser.add_argument('-i', '--input', help='Input .mf file, relative to corpus, e.g. \'gkiokas2012/default/estimates.mf\'')
+    parser.add_argument(
+        '-i', '--input', help="Input .mf file, relative to corpus, e.g. 'gkiokas2012/default/estimates.mf'"
+    )
     parser.add_argument('-w', '--input_audio', help='Input directory for audio files.')
-    parser.add_argument('-c', '--corpus', help='Corpus name, e.g. \'ballroom\'')
+    parser.add_argument('-c', '--corpus', help="Corpus name, e.g. 'ballroom'")
     parser.add_argument('-a', '--annotation_tools', help='Annotations tools')
     parser.add_argument('-d', '--data_source', help='Data source')
     parser.add_argument('-v', '--version', help='Annotation version')
@@ -50,12 +53,16 @@ def parse_mf(args):
                     jam = jams.load(jams_file)
                 else:
                     jam = create_jam(filename, input_audio_dir)
-                jam.annotations.append(_create_single_tempo_annotation(tempo,
-                                                                       corpus=args.corpus,
-                                                                       annotation_tools=args.annotation_tools,
-                                                                       version=args.version,
-                                                                       data_source=args.data_source,
-                                                                       bibtex=args.bibtex))
+                jam.annotations.append(
+                    _create_single_tempo_annotation(
+                        tempo,
+                        corpus=args.corpus,
+                        annotation_tools=args.annotation_tools,
+                        version=args.version,
+                        data_source=args.data_source,
+                        bibtex=args.bibtex,
+                    )
+                )
                 smkdirs(dirname(jams_file))
                 jam.save(jams_file)
 
@@ -64,11 +71,8 @@ def _create_single_tempo_annotation(tempo, corpus='', version='', annotation_too
     tempo = create_tempo_annotation(tempo)
     annotator = create_annotator(bibtex)
     tempo.annotation_metadata = jams.AnnotationMetadata(
-        corpus=corpus,
-        version=version,
-        annotation_tools=annotation_tools,
-        annotator=annotator,
-        data_source=data_source)
+        corpus=corpus, version=version, annotation_tools=annotation_tools, annotator=annotator, data_source=data_source
+    )
     return tempo
 
 

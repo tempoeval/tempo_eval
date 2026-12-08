@@ -1,6 +1,7 @@
 """
 Rudimentary support for writing markdown.
 """
+
 from typing import Any, Dict, Callable
 
 import pandas as pd
@@ -218,10 +219,7 @@ class MarkdownWriter:
         :param headline: headline name
         :return: Markdown link
         """
-        target = '#' + str(headline).lower().strip() \
-            .replace(' ', '-') \
-            .replace('/', '') \
-            .replace('.', '')
+        target = '#' + str(headline).lower().strip().replace(' ', '-').replace('/', '').replace('.', '')
         # # for GitHub Markdown
         # # see https://stackoverflow.com/a/38507669/942774
         # target = '#' + str(headline).lower().strip().replace(' ', '-').translate(
@@ -229,17 +227,19 @@ class MarkdownWriter:
 
         return self.to_link(headline, target)
 
-    def table(self,
-              values_df: pd.DataFrame,
-              caption: Any = None,
-              strong: Callable[[Any], bool] = None,
-              emphasize: Callable[[Any], bool] = None,
-              column_strong: Callable[[pd.Series], Any] = None,
-              column_emphasize: Callable[[pd.Series], Any] = None,
-              float_format: str = ':.4f',
-              int_format: str = '',
-              string_format: str = '',
-              tables: Dict[str, str] = {}) -> None:
+    def table(
+        self,
+        values_df: pd.DataFrame,
+        caption: Any = None,
+        strong: Callable[[Any], bool] = None,
+        emphasize: Callable[[Any], bool] = None,
+        column_strong: Callable[[pd.Series], Any] = None,
+        column_emphasize: Callable[[pd.Series], Any] = None,
+        float_format: str = ':.4f',
+        int_format: str = '',
+        string_format: str = '',
+        tables: Dict[str, str] = {},
+    ) -> None:
         """
         Write a markdown table based on the given ``values_df`` dataframe, including
         download links for tables in several formats (if given) and a caption.
@@ -314,10 +314,7 @@ class MarkdownWriter:
             self.write('[{format}]({path} "Download data as {format}") '.format(format=k.upper(), path=v))
         self.paragraph()
 
-    def figure(self,
-               tables: Dict[str, str] = {},
-               images: Dict[str, str] = {},
-               caption: Any = None) -> None:
+    def figure(self, tables: Dict[str, str] = {}, images: Dict[str, str] = {}, caption: Any = None) -> None:
         """
         Write a figure given various image file names.
 
@@ -340,13 +337,15 @@ class MarkdownWriter:
             raise ValueError('No image specified')
 
         # <embed> instead of <img> keeps the JavaScript in the SVG active.
-        self.paragraph('<figure>\n<embed type="image/svg+xml" src="{file_name}">\n</figure>'
-                       .format(file_name=file_name))
+        self.paragraph(
+            '<figure>\n<embed type="image/svg+xml" src="{file_name}">\n</figure>'.format(file_name=file_name)
+        )
 
         self.figure_count += 1
         if caption:
-            self.paragraph('<a name="figure{}"></a>Figure {}: {}'
-                           .format(self.figure_count, self.figure_count, caption))
+            self.paragraph(
+                '<a name="figure{}"></a>Figure {}: {}'.format(self.figure_count, self.figure_count, caption)
+            )
 
         for k, v in tables.items():
             self.write('[{format}]({path} "Download data as {format}") '.format(format=k.upper(), path=v))

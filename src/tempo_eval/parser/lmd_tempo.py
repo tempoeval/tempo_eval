@@ -6,8 +6,7 @@ from os.path import join, exists
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, create_tempo_annotation, \
-    create_tag_open_annotation, get_bibtex_entry
+from tempo_eval.parser.util import create_jam, create_tempo_annotation, create_tag_open_annotation, get_bibtex_entry
 from tempo_eval.evaluation import get_references_path
 
 LMD_TEMPO = 'lmd_tempo'
@@ -35,7 +34,9 @@ def parse_schreiber2018(input_audio_dir):
             else:
                 # create full msd path
                 preview_file_name = msd_id + '.mp3'
-                jam = create_jam(preview_file_name, join(input_audio_dir, msd_id[2] + os.sep + msd_id[3] + os.sep + msd_id[4]))
+                jam = create_jam(
+                    preview_file_name, join(input_audio_dir, msd_id[2] + os.sep + msd_id[3] + os.sep + msd_id[4])
+                )
             jam.annotations.append(_create_schreiber2018_tempo_annotation(bpm))
             if genre != 'unknown':
                 jam.annotations.append(_create_schreiber2018_genre_annotation(genre))
@@ -53,8 +54,11 @@ def _create_schreiber2018_tempo_annotation(bpm):
         data_source='LMD 0.1, https://colinraffel.com/projects/lmd/',
         annotation_rules='Consensus between Schreiber2017 and MIDI messages (2% tolerance).',
         annotation_tools='Schreiber2017, MIDI parser',
-        annotator={'bibtex': get_bibtex_entry('Schreiber2018a'),
-                   'ref_url': 'http://www.tagtraum.com/tempo_estimation.html'})
+        annotator={
+            'bibtex': get_bibtex_entry('Schreiber2018a'),
+            'ref_url': 'http://www.tagtraum.com/tempo_estimation.html',
+        },
+    )
     return tempo
 
 
@@ -66,8 +70,11 @@ def _create_schreiber2018_genre_annotation(genre):
         curator=jams.Curator(name='Hendrik Schreiber', email='hs@tagtraum.com'),
         data_source='LMD 0.1, https://colinraffel.com/projects/lmd/',
         annotation_rules='Intersection with Schreiber2015 MSD genre annotations.',
-        annotator={'bibtex': get_bibtex_entry('Schreiber2018a'),
-                   'ref_url': 'http://www.tagtraum.com/tempo_estimation.html'})
+        annotator={
+            'bibtex': get_bibtex_entry('Schreiber2018a'),
+            'ref_url': 'http://www.tagtraum.com/tempo_estimation.html',
+        },
+    )
     return tag
 
 

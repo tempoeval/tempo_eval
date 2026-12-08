@@ -6,8 +6,13 @@ from os.path import join, exists
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, timestamps_to_bpm, create_tempo_annotation, \
-    create_beat_annotation, get_bibtex_entry
+from tempo_eval.parser.util import (
+    create_jam,
+    timestamps_to_bpm,
+    create_tempo_annotation,
+    create_beat_annotation,
+    get_bibtex_entry,
+)
 from tempo_eval.evaluation import get_references_path
 
 WJD = 'wjd'
@@ -22,7 +27,7 @@ def parse_pfleiderer2017(input_audio_dir):
     output_dir = get_references_path('wjd', 'jams')
     smkdirs(output_dir)
     input_annotation_dir = get_references_path('wjd', 'pfleiderer2017')
-    for (dirpath, _, filenames) in walk(input_annotation_dir):
+    for dirpath, _, filenames in walk(input_annotation_dir):
         for filename in [f for f in filenames if f.endswith('.csv')]:
             artist, title = _artist_title(filename)
             jams_file = join(output_dir, filename.replace('.csv', '.jams'))
@@ -81,8 +86,8 @@ def _create_pfleiderer2017_median_tempo_annotation(bpm):
         data_source='manual annotation',
         annotation_tools='derived from beat annotations',
         annotation_rules='median of corresponding inter beat intervals',
-        annotator={'bibtex': get_bibtex_entry('Pfleiderer2017'),
-                   'ref_url': 'https://jazzomat.hfm-weimar.de'})
+        annotator={'bibtex': get_bibtex_entry('Pfleiderer2017'), 'ref_url': 'https://jazzomat.hfm-weimar.de'},
+    )
     return tempo
 
 
@@ -95,8 +100,8 @@ def _create_pfleiderer2017_mean_tempo_annotation(bpm):
         data_source='manual annotation',
         annotation_tools='derived from beat annotations',
         annotation_rules='mean of inter beat intervals',
-        annotator={'bibtex': get_bibtex_entry('Pfleiderer2017'),
-                   'ref_url': 'https://jazzomat.hfm-weimar.de'})
+        annotator={'bibtex': get_bibtex_entry('Pfleiderer2017'), 'ref_url': 'https://jazzomat.hfm-weimar.de'},
+    )
     return tempo
 
 
@@ -107,8 +112,8 @@ def _create_pfleiderer2017_beat_annotation(beats):
         version='1.0',
         curator=jams.Curator(name='Martin Pfleiderer'),
         data_source='manual annotation',
-        annotator={'bibtex': get_bibtex_entry('Pfleiderer2017'),
-                   'ref_url': 'https://jazzomat.hfm-weimar.de'})
+        annotator={'bibtex': get_bibtex_entry('Pfleiderer2017'), 'ref_url': 'https://jazzomat.hfm-weimar.de'},
+    )
     return beat
 
 

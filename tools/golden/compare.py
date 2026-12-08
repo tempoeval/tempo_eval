@@ -18,6 +18,7 @@ Usage::
 
     python tools/golden/compare.py GOLDEN_DIR CANDIDATE_DIR [--scenario PATTERN ...] [--quiet]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -70,14 +71,17 @@ ALLOWED = load_allowed()
 
 def allowed_reason(scenario: str, rel: str, kind: str) -> str | None:
     for entry in ALLOWED:
-        if (fnmatch.fnmatch(scenario, entry.get('scenario', '*'))
-                and fnmatch.fnmatch(rel, entry.get('file', '*'))
-                and kind in entry.get('kinds', [kind])):
+        if (
+            fnmatch.fnmatch(scenario, entry.get('scenario', '*'))
+            and fnmatch.fnmatch(rel, entry.get('file', '*'))
+            and kind in entry.get('kinds', [kind])
+        ):
             return entry['reason']
     return None
 
 
 # --------------------------------------------------------------- numbers
+
 
 def _close(a: float, b: float, rtol: float = RTOL, atol: float = ATOL) -> bool:
     if math.isnan(a) or math.isnan(b):
@@ -94,8 +98,10 @@ def _token_close(a: str, b: str) -> bool:
     if _close(fa, fb):
         return True
     # one unit in the last printed digit
-    decimals = max(len(a.split('.')[1]) if '.' in a and 'e' not in a.lower() else 0,
-                   len(b.split('.')[1]) if '.' in b and 'e' not in b.lower() else 0)
+    decimals = max(
+        len(a.split('.')[1]) if '.' in a and 'e' not in a.lower() else 0,
+        len(b.split('.')[1]) if '.' in b and 'e' not in b.lower() else 0,
+    )
     return abs(fa - fb) <= 10 ** (-decimals) * 1.000001
 
 
@@ -139,6 +145,7 @@ def compare_text(golden: Path, cand: Path) -> list[str]:
 
 
 # --------------------------------------------------------------- tables
+
 
 def _read_csv(path: Path) -> pd.DataFrame:
     return pd.read_csv(path, encoding='utf-8', keep_default_na=True)
@@ -248,6 +255,7 @@ def _log_messages(path: Path) -> set[str]:
 
 # --------------------------------------------------------------- scenario
 
+
 def compare_scenario(gdir: Path, cdir: Path) -> Result:
     res = Result(gdir.name)
     if not cdir.exists():
@@ -266,8 +274,11 @@ def compare_scenario(gdir: Path, cdir: Path) -> Result:
         return res
 
     def files(root: Path) -> set[str]:
-        return {p.relative_to(root).as_posix() for p in root.rglob('*')
-                if p.is_file() and p.name not in ('log.txt', 'timing.json', MANIFEST)}
+        return {
+            p.relative_to(root).as_posix()
+            for p in root.rglob('*')
+            if p.is_file() and p.name not in ('log.txt', 'timing.json', MANIFEST)
+        }
 
     gfiles, cfiles = files(gdir), files(cdir)
     manifest = gdir / MANIFEST
@@ -307,7 +318,9 @@ def compare_scenario(gdir: Path, cdir: Path) -> Result:
 
     glog, clog = _log_messages(gdir / 'log.txt'), _log_messages(cdir / 'log.txt')
     if glog != clog:
-        res.notes.append(f'log messages differ: {len(glog - clog)} only in golden, {len(clog - glog)} only in candidate')
+        res.notes.append(
+            f'log messages differ: {len(glog - clog)} only in golden, {len(clog - glog)} only in candidate'
+        )
         for m in sorted(glog - clog)[:3]:
             res.notes.append('  - ' + m)
         for m in sorted(clog - glog)[:3]:

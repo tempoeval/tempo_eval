@@ -5,8 +5,13 @@ from os.path import join, exists, dirname, basename
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, timestamps_to_bpm, create_tempo_annotation, \
-    create_beat_annotation, get_bibtex_entry
+from tempo_eval.parser.util import (
+    create_jam,
+    timestamps_to_bpm,
+    create_tempo_annotation,
+    create_beat_annotation,
+    get_bibtex_entry,
+)
 from tempo_eval.evaluation import get_references_path
 
 BEATLES = 'beatles'
@@ -21,7 +26,7 @@ def parse_harte2010(input_audio_dir):
     output_dir = get_references_path('beatles', 'jams')
     input_annotation_dir = get_references_path('beatles', 'harte2010')
 
-    for (dirpath, _, filenames) in walk(input_annotation_dir):
+    for dirpath, _, filenames in walk(input_annotation_dir):
         for filename in [f for f in filenames if f.endswith('.txt')]:
             duration = _read_duration(dirpath, filename)
             artist, release, title = _artist_release_title(join(dirpath, filename))
@@ -29,8 +34,9 @@ def parse_harte2010(input_audio_dir):
             if exists(jams_file):
                 jam = jams.load(jams_file)
             else:
-                jam = create_jam(filename, input_audio_dir, artist=artist, title=title,
-                                 release=release, duration=duration)
+                jam = create_jam(
+                    filename, input_audio_dir, artist=artist, title=title, release=release, duration=duration
+                )
 
             with open(join(dirpath, filename), mode='r') as file:
                 lines = file.readlines()
@@ -89,8 +95,11 @@ def _create_harte2010_tempo_annotation(bpm):
         data_source='manual annotation',
         annotation_tools='derived from beat annotations',
         annotation_rules='median of corresponding inter beat intervals',
-        annotator={'bibtex': get_bibtex_entry('Harte2010'),
-                   'ref_url': 'http://isophonics.net/content/reference-annotations-beatles'})
+        annotator={
+            'bibtex': get_bibtex_entry('Harte2010'),
+            'ref_url': 'http://isophonics.net/content/reference-annotations-beatles',
+        },
+    )
     return tempo
 
 
@@ -102,8 +111,11 @@ def _create_harte2010_beat_annotation(beats):
         curator=jams.Curator(name='Christopher Harte', email='chris@melodient.com'),
         data_source='manual annotation',
         validation='Checked by Matthew Davies. Use with moderate confidence.',
-        annotator={'bibtex': get_bibtex_entry('Harte2010'),
-                   'ref_url': 'http://isophonics.net/content/reference-annotations-beatles'})
+        annotator={
+            'bibtex': get_bibtex_entry('Harte2010'),
+            'ref_url': 'http://isophonics.net/content/reference-annotations-beatles',
+        },
+    )
     return beat
 
 

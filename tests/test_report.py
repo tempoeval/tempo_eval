@@ -98,7 +98,7 @@ def test_print_report_basic(tmpdir):
             '{corpus}_estimates_{corpus}_1.0_distribution_oe2',
             '{corpus}_estimates_basic_stats',
             '{corpus}_reference_basic_stats',
-        ]
+        ],
     }
     for size in Size:
         if size == Size.XL:
@@ -107,11 +107,9 @@ def test_print_report_basic(tmpdir):
 
         out_dir = join(dir, 'out_{}'.format(size.name))
 
-        report = print_report(output_dir=out_dir,
-                              estimates_dir=est_dir,
-                              references_dir=ref_dir,
-                              validate=False,
-                              size=size)
+        report = print_report(
+            output_dir=out_dir, estimates_dir=est_dir, references_dir=ref_dir, validate=False, size=size
+        )
         assert exists(report)
         escaped_corpus = corpus.replace(' ', '_').replace('/', '_')
         corpus_report_file = join(dirname(report), escaped_corpus + '.md')
@@ -156,12 +154,9 @@ def test_print_html_report_basic(tmpdir):
         '{corpus}_estimates_basic_stats',
         '{corpus}_reference_basic_stats',
     ]
-    report = print_report(output_dir=out_dir,
-                          estimates_dir=est_dir,
-                          references_dir=ref_dir,
-                          validate=False,
-                          format='html',
-                          size=Size.S)
+    report = print_report(
+        output_dir=out_dir, estimates_dir=est_dir, references_dir=ref_dir, validate=False, format='html', size=Size.S
+    )
 
     assert exists(report)
     assert report.endswith('.html')
@@ -181,14 +176,8 @@ def _create_jam_file(dir, version, item_id, bpm, corpus='corpus a'):
     jam = jams.JAMS()
     jam.file_metadata.duration = 100
     tempo = jams.Annotation(namespace='tempo')
-    tempo.append(time=0.0,
-                 duration='nan',
-                 value=bpm,
-                 confidence=0.9)
-    tempo.append(time=0.0,
-                 duration='nan',
-                 value=bpm * 2,
-                 confidence=0.1)
+    tempo.append(time=0.0, duration='nan', value=bpm, confidence=0.9)
+    tempo.append(time=0.0, duration='nan', value=bpm * 2, confidence=0.1)
     tempo.annotation_metadata = jams.AnnotationMetadata(
         corpus=corpus,
         annotation_rules='rules',
@@ -199,13 +188,14 @@ def _create_jam_file(dir, version, item_id, bpm, corpus='corpus a'):
             'name': 'annotator name',
             'email': 'email@somewhere.com',
             'bibtex': '@inproceedings{}',
-            'ref_url': 'http://www.someurl.com/'
+            'ref_url': 'http://www.someurl.com/',
         },
         curator={
             'name': 'curator name',
             'email': 'curator@mir.com',
         },
-        version=version)
+        version=version,
+    )
     jam.annotations.append(tempo)
     # add beats and tags
     jam.save(join(dir, item_id))
@@ -215,9 +205,7 @@ def test_print_report(tmpdir):
 
     output_dir = str(tmpdir)
 
-    print_report(output_dir=output_dir,
-                 validate=False,
-                 corpus_names=['gtzan'])
+    print_report(output_dir=output_dir, validate=False, corpus_names=['gtzan'])
 
 
 def test_print_report_format(tmpdir):
@@ -225,26 +213,17 @@ def test_print_report_format(tmpdir):
     output_dir = str(tmpdir)
 
     with pytest.raises(ValueError):
-        print_report(output_dir=output_dir,
-                     validate=False,
-                     corpus_names=['gtzan'],
-                     format='nonsense')
+        print_report(output_dir=output_dir, validate=False, corpus_names=['gtzan'], format='nonsense')
 
     with pytest.raises(ValueError):
-        print_report(output_dir=output_dir,
-                     validate=False,
-                     corpus_names=['gtzan'],
-                     format=None)
+        print_report(output_dir=output_dir, validate=False, corpus_names=['gtzan'], format=None)
 
 
 def test_print_corpus_report(tmpdir):
 
     output_dir = str(tmpdir)
 
-    print_corpus_report('ballroom',
-                        output_dir=output_dir,
-                        validate=False,
-                        size=Size.S)
+    print_corpus_report('ballroom', output_dir=output_dir, validate=False, size=Size.S)
 
     # print_corpus_report('gtzan',
     #                     output_dir=output_dir,

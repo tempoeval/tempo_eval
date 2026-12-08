@@ -9,15 +9,14 @@ import jams
 import pandas as pd
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, get_bibtex_entry, \
-    create_tag_fma_genre_annotation
+from tempo_eval.parser.util import create_jam, get_bibtex_entry, create_tag_fma_genre_annotation
 from tempo_eval.evaluation import get_references_path
 
 
 def parse():
     parser = argparse.ArgumentParser(
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        description='Imports FMA data to jams.')
+        formatter_class=argparse.RawDescriptionHelpFormatter, description='Imports FMA data to jams.'
+    )
 
     parser.add_argument('-f', '--fma', help='Path to extracted fma_metadata')
     parser.add_argument('-w', '--input_audio', help='Input directory for audio files.')
@@ -25,7 +24,12 @@ def parse():
     parser.add_argument('-v', '--version', help='Annotation version', default='1.0.0')
     parser.add_argument('-b', '--bibtex', help='Bibtex cite key', default='Defferrard2017')
     parser.add_argument('-a', '--annotation_tools', help='Annotations tools', default='')
-    parser.add_argument('-d', '--data_source', help='Data source', default='Free Music Archive, https://freemusicarchive.org/, https://github.com/mdeff/fma')
+    parser.add_argument(
+        '-d',
+        '--data_source',
+        help='Data source',
+        default='Free Music Archive, https://freemusicarchive.org/, https://github.com/mdeff/fma',
+    )
 
     # parse arguments
     args = parser.parse_args()
@@ -51,18 +55,22 @@ def parse():
         else:
             jam = create_jam(jams_file, input_audio_dir, artist=artist, release=album, title=title, duration=duration)
         jam.file_metadata.identifiers = {'track_id': track_id}
-        jam.annotations.append(_create_genre_annotation(genre,
-                                                        corpus=corpus,
-                                                        annotation_tools=args.annotation_tools,
-                                                        version=args.version,
-                                                        data_source=args.data_source,
-                                                        bibtex=args.bibtex))
+        jam.annotations.append(
+            _create_genre_annotation(
+                genre,
+                corpus=corpus,
+                annotation_tools=args.annotation_tools,
+                version=args.version,
+                data_source=args.data_source,
+                bibtex=args.bibtex,
+            )
+        )
         jam.save(jams_file)
 
 
 def _read_duration(track_id, input_audio_dir):
     audio_file = join(input_audio_dir, '{:06d}'.format(track_id)[0:3], '{:06d}.mp3'.format(track_id))
-    duration = 30.
+    duration = 30.0
     try:
         with audioread.audio_open(audio_file) as file:
             duration = file.duration
@@ -81,25 +89,38 @@ def _load(filepath):
     if 'tracks' in filename:
         tracks = pd.read_csv(filepath, index_col=0, header=[0, 1])
 
-        COLUMNS = [('track', 'tags'), ('album', 'tags'), ('artist', 'tags'),
-                   ('track', 'genres'), ('track', 'genres_all')]
+        COLUMNS = [
+            ('track', 'tags'),
+            ('album', 'tags'),
+            ('artist', 'tags'),
+            ('track', 'genres'),
+            ('track', 'genres_all'),
+        ]
         for column in COLUMNS:
             tracks[column] = tracks[column].map(ast.literal_eval)
 
-        COLUMNS = [('track', 'date_created'), ('track', 'date_recorded'),
-                   ('album', 'date_created'), ('album', 'date_released'),
-                   ('artist', 'date_created'), ('artist', 'active_year_begin'),
-                   ('artist', 'active_year_end')]
+        COLUMNS = [
+            ('track', 'date_created'),
+            ('track', 'date_recorded'),
+            ('album', 'date_created'),
+            ('album', 'date_released'),
+            ('artist', 'date_created'),
+            ('artist', 'active_year_begin'),
+            ('artist', 'active_year_end'),
+        ]
         for column in COLUMNS:
             tracks[column] = pd.to_datetime(tracks[column])
 
         SUBSETS = ('small', 'medium', 'large')
-        tracks['set', 'subset'] = tracks['set', 'subset'].astype(
-                'category', categories=SUBSETS, ordered=True)
+        tracks['set', 'subset'] = tracks['set', 'subset'].astype('category', categories=SUBSETS, ordered=True)
 
-        COLUMNS = [('track', 'genre_top'), ('track', 'license'),
-                   ('album', 'type'), ('album', 'information'),
-                   ('artist', 'bio')]
+        COLUMNS = [
+            ('track', 'genre_top'),
+            ('track', 'license'),
+            ('album', 'type'),
+            ('album', 'information'),
+            ('artist', 'bio'),
+        ]
         for column in COLUMNS:
             tracks[column] = tracks[column].astype('category')
 
@@ -114,8 +135,10 @@ def _create_genre_annotation(genre, corpus='', version='', annotation_tools='', 
         if entry:
             annotator = {'bibtex': entry}
         else:
-            print('Failed to find bibtex entry for cite-key \'{}\'. '
-                  'Please make sure it occurs in file tempo_eval/references.bib.'.format(bibtex))
+            print(
+                "Failed to find bibtex entry for cite-key '{}'. "
+                'Please make sure it occurs in file tempo_eval/references.bib.'.format(bibtex)
+            )
     tag.annotation_metadata = jams.AnnotationMetadata(
         corpus=corpus,
         version=version,

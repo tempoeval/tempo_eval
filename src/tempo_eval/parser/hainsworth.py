@@ -5,8 +5,14 @@ from statistics import median
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, timestamps_to_bpm, create_tempo_annotation, \
-    create_beat_annotation, create_tag_open_annotation, get_bibtex_entry
+from tempo_eval.parser.util import (
+    create_jam,
+    timestamps_to_bpm,
+    create_tempo_annotation,
+    create_beat_annotation,
+    create_tag_open_annotation,
+    get_bibtex_entry,
+)
 from tempo_eval.evaluation import get_references_path
 
 CORPUS = 'hainsworth'
@@ -39,7 +45,7 @@ def parse_hainsworth2004(input_audio_dir):
             original_bpm = float(columns[9].strip())
             # for some reason Hainsworth stored beat timestamps
             # not in seconds, but as sample number
-            timestamps = [float(b)/44100.0 for b in columns[10].strip().split(',')]
+            timestamps = [float(b) / 44100.0 for b in columns[10].strip().split(',')]
             downbeat_indices = [int(b) for b in columns[11].strip().split(',')]
             median_bpm, _, _, _ = timestamps_to_bpm(timestamps, meter=1)
             meter = _derive_meter(downbeat_indices)
@@ -64,7 +70,7 @@ def _derive_beats(timestamps, meter, downbeat_indices):
     position = int((meter - downbeat_indices[0] + 1) % meter)
     for i in range(len(timestamps)):
         beat_positions.append(position + 1)
-        position = ((position + 1) % meter)
+        position = (position + 1) % meter
     return [{'timestamp': ts, 'position': pos, 'confidence': 1.0} for ts, pos in zip(timestamps, beat_positions)]
 
 
@@ -84,7 +90,8 @@ def _create_hainsworth2004_original_tempo_annotation(bpm):
         data_source='manual annotation',
         annotation_tools='derived from beat annotations',
         annotation_rules='mean of inter beat intervals',
-        annotator={'bibtex': get_bibtex_entry('Hainsworth2004')})
+        annotator={'bibtex': get_bibtex_entry('Hainsworth2004')},
+    )
     return tempo
 
 
@@ -97,7 +104,8 @@ def _create_hainsworth2004_median_cor_beat_tempo_annotation(bpm):
         data_source='manual annotation',
         annotation_tools='derived from beat annotations',
         annotation_rules='median of corresponding inter beat intervals',
-        annotator={'bibtex': get_bibtex_entry('Hainsworth2004')})
+        annotator={'bibtex': get_bibtex_entry('Hainsworth2004')},
+    )
     return tempo
 
 
@@ -110,7 +118,8 @@ def _create_hainsworth2004_median_beat_tempo_annotation(bpm):
         data_source='manual annotation',
         annotation_tools='derived from beat annotations',
         annotation_rules='median of inter beat intervals',
-        annotator={'bibtex': get_bibtex_entry('Hainsworth2004')})
+        annotator={'bibtex': get_bibtex_entry('Hainsworth2004')},
+    )
     return tempo
 
 
@@ -121,22 +130,26 @@ def _create_hainsworth2004_beat_annotation(beats):
         version='1.0',
         curator=CURATOR,
         data_source='manual annotation',
-        annotator={'bibtex': get_bibtex_entry('Hainsworth2004')})
+        annotator={'bibtex': get_bibtex_entry('Hainsworth2004')},
+    )
     return beat
 
 
 def _create_hainsworth2004_style_annotation(style, big_style, tempo_cond, sub_div):
-    tag = create_tag_open_annotation(style,
-                                     big_style,
-                                     # remove redundant info for simplicity
-                                     tempo_cond.replace('none', '').replace('(Rub)', '').replace('(Rall)', '').replace('(SD)', '').strip(),
-                                     sub_div)
+    tag = create_tag_open_annotation(
+        style,
+        big_style,
+        # remove redundant info for simplicity
+        tempo_cond.replace('none', '').replace('(Rub)', '').replace('(Rall)', '').replace('(SD)', '').strip(),
+        sub_div,
+    )
     tag.annotation_metadata = jams.AnnotationMetadata(
         corpus=CORPUS,
         version='1.0',
         curator=CURATOR,
         data_source='manual annotation',
-        annotator={'bibtex': get_bibtex_entry('Hainsworth2004')})
+        annotator={'bibtex': get_bibtex_entry('Hainsworth2004')},
+    )
     return tag
 
 

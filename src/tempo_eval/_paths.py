@@ -7,6 +7,7 @@ The built-in annotations (~2.8 GB) are not part of the Python package. They live
 1. the environment variable ``TEMPO_EVAL_ANNOTATIONS``, or
 2. walking up from the package directory (works for source checkouts and editable installs).
 """
+
 import os
 from functools import cache
 from importlib.resources import as_file, files
@@ -32,8 +33,10 @@ def annotations_root() -> Path:
         candidate = parent / 'annotations'
         if (candidate / 'references').is_dir():
             return candidate
-    raise FileNotFoundError('Built-in annotations not found. Use a source checkout of tempo_eval '
-                            f'or set {ANNOTATIONS_ENV} to the annotations directory.')
+    raise FileNotFoundError(
+        'Built-in annotations not found. Use a source checkout of tempo_eval '
+        f'or set {ANNOTATIONS_ENV} to the annotations directory.'
+    )
 
 
 def references_bib() -> str:

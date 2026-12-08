@@ -5,8 +5,7 @@ from os.path import join, exists
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, create_tempo_annotation, \
-    create_tag_open_annotation, get_bibtex_entry
+from tempo_eval.parser.util import create_jam, create_tempo_annotation, create_tag_open_annotation, get_bibtex_entry
 from tempo_eval.evaluation import get_references_path
 
 GIANTSTEPS_MTG_KEY = 'GiantSteps MTG Key'
@@ -66,8 +65,11 @@ def _create_schreiber2018_tempo_annotation(bpm):
         version='1.0',
         curator=jams.Curator(name='Hendrik Schreiber', email='hs@tagtraum.com'),
         annotation_tools='manual annotation',
-        annotator={'bibtex': get_bibtex_entry('Schreiber2018a'),
-                   'ref_url': 'http://www.tagtraum.com/tempo_estimation.html'})
+        annotator={
+            'bibtex': get_bibtex_entry('Schreiber2018a'),
+            'ref_url': 'http://www.tagtraum.com/tempo_estimation.html',
+        },
+    )
     return tempo
 
 
@@ -77,9 +79,12 @@ def _create_faraldo2017_genre_annotation(genre):
         corpus=GIANTSTEPS_MTG_KEY,
         version='1.0',
         curator=jams.Curator(name='Ángel Faraldo', email='angelfaraldo@gmail.com'),
-        annotation_tools="BeatPort import",
-        annotator={'bibtex': get_bibtex_entry('Faraldo2017'),
-                   'ref_url': 'https://github.com/GiantSteps/giantsteps-mtg-key-dataset'})
+        annotation_tools='BeatPort import',
+        annotator={
+            'bibtex': get_bibtex_entry('Faraldo2017'),
+            'ref_url': 'https://github.com/GiantSteps/giantsteps-mtg-key-dataset',
+        },
+    )
     return tag
 
 
@@ -89,12 +94,12 @@ def _create_faraldo2017_key_annotation(key):
         corpus=GIANTSTEPS_MTG_KEY,
         version='1.0',
         curator=jams.Curator(name='Ángel Faraldo', email='angelfaraldo@gmail.com'),
-        annotator={'bibtex': get_bibtex_entry('Faraldo2017'),
-                   'ref_url': 'https://github.com/GiantSteps/giantsteps-mtg-key-dataset'})
-    key_mode.append(time=0.0,
-                    duration='nan',
-                    value=key,
-                    confidence=1.0)
+        annotator={
+            'bibtex': get_bibtex_entry('Faraldo2017'),
+            'ref_url': 'https://github.com/GiantSteps/giantsteps-mtg-key-dataset',
+        },
+    )
+    key_mode.append(time=0.0, duration='nan', value=key, confidence=1.0)
     return key_mode
 
 

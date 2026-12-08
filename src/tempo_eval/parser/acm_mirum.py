@@ -45,7 +45,7 @@ def parse_peeters2012(input_audio_dir):
                 continue
             full_name = row[0]
             splits = full_name.split('-')
-            name = splits[len(splits)-1] + '.clip'
+            name = splits[len(splits) - 1] + '.clip'
             filename = name + '.wav'
             jams_file = join(output_dir, name + '.jams')
             bpm = float(row[1])
@@ -67,8 +67,8 @@ def _create_percical2014_tempo_annotation(bpm):
         version='2.0',
         curator=jams.Curator(name='Graham Percival', email='graham@percival-music.ca'),
         data_source='',
-        annotator={'bibtex': get_bibtex_entry('Percival2014'),
-                   'ref_url': 'http://www.marsyas.info/tempo/'})
+        annotator={'bibtex': get_bibtex_entry('Percival2014'), 'ref_url': 'http://www.marsyas.info/tempo/'},
+    )
     return tempo
 
 
@@ -79,8 +79,11 @@ def _create_peeters2012_tempo_annotation(bpm):
         version='1.0',
         curator=jams.Curator(name='Geoffroy Peeters', email='geoffroy.peeters@telecom-paristech.fr'),
         data_source='',
-        annotator={'bibtex': get_bibtex_entry('Peeters2012'),
-                   'ref_url': 'http://recherche.ircam.fr/anasyn/peeters/pub/2012_ACMMIRUM/'})
+        annotator={
+            'bibtex': get_bibtex_entry('Peeters2012'),
+            'ref_url': 'http://recherche.ircam.fr/anasyn/peeters/pub/2012_ACMMIRUM/',
+        },
+    )
     return tempo
 
 

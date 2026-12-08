@@ -5,6 +5,7 @@ only documents how they were made.
 
 Usage: python tools/golden/make_fixtures.py [OUT_DIR]
 """
+
 import os
 import shutil
 import sys
@@ -28,9 +29,13 @@ def _tempo_annotation(values, corpus, version, confidences=None, bibtex=None, re
     if ref_url:
         annotator['ref_url'] = ref_url
     a.annotation_metadata = jams.AnnotationMetadata(
-        corpus=corpus, version=version, annotator=annotator,
+        corpus=corpus,
+        version=version,
+        annotator=annotator,
         curator={'name': 'curator', 'email': 'curator@example.com'},
-        data_source='synthetic', annotation_tools='make_fixtures.py')
+        data_source='synthetic',
+        annotation_tools='make_fixtures.py',
+    )
     return a
 
 
@@ -77,8 +82,13 @@ def new_corpus(out):
         t = ref_tempi[i]
         refs = [
             _tempo_annotation([t], corpus, '1.0', bibtex='@article{ref1, title={Ref One}, year={2001}}'),
-            _tempo_annotation([t / 2.0, t], corpus, '2.0', confidences=[0.3 + 0.01 * i, 0.7 - 0.01 * i],
-                              ref_url='http://example.com/ref2'),
+            _tempo_annotation(
+                [t / 2.0, t],
+                corpus,
+                '2.0',
+                confidences=[0.3 + 0.01 * i, 0.7 - 0.01 * i],
+                ref_url='http://example.com/ref2',
+            ),
             _beat_annotation(t, corpus, '1.0', jitter=0.002 * (i % 7), rng=rng),
             _tag_annotation([tags[i % 2], tags[2 + (i % 3 == 0)]], corpus, '1.0'),
         ]
@@ -92,8 +102,11 @@ def new_corpus(out):
         ]
         _save(est, join(out, 'new_corpus', 'est', item))
         if i % 4 != 0:  # sparse estimator in a sub directory -> missing items
-            _save([_tempo_annotation([t * (1.0 + 0.01 * (i % 9))], corpus, 'algo_sparse')],
-                  join(out, 'new_corpus', 'est', 'sub', item), identifiers={'tempo_eval_id': item})
+            _save(
+                [_tempo_annotation([t * (1.0 + 0.01 * (i % 9))], corpus, 'algo_sparse')],
+                join(out, 'new_corpus', 'est', 'sub', item),
+                identifiers={'tempo_eval_id': item},
+            )
 
 
 def estimators_only(out, name, versions):
@@ -123,30 +136,40 @@ def merge_builtin(out):
 def edge_cases(out):
     corpus = 'edge'
     refs = {
-        'a.jams': [120.0], 'b.jams': [60.0], 'c.jams': [90.0], 'd.jams': [100.0], 'e.jams': [140.0],
-        'only_in_ref.jams': [80.0], 'pair.jams': [70.0, 140.0],
+        'a.jams': [120.0],
+        'b.jams': [60.0],
+        'c.jams': [90.0],
+        'd.jams': [100.0],
+        'e.jams': [140.0],
+        'only_in_ref.jams': [80.0],
+        'pair.jams': [70.0, 140.0],
     }
     for item, vals in refs.items():
-        anns = [_tempo_annotation(vals, corpus, 'ref', confidences=[0.25, 0.75][:len(vals)] if len(vals) == 2
-                                  else None)]
+        anns = [
+            _tempo_annotation(vals, corpus, 'ref', confidences=[0.25, 0.75][: len(vals)] if len(vals) == 2 else None)
+        ]
         _save(anns, join(out, 'edge_cases', 'ref', item))
     ests = {
-        'a.jams': [0.0],            # zero estimate -> ignored with warning
-        'b.jams': [-5.0],           # negative
-        'c.jams': [180.0],          # octave-ish
+        'a.jams': [0.0],  # zero estimate -> ignored with warning
+        'b.jams': [-5.0],  # negative
+        'c.jams': [180.0],  # octave-ish
         'd.jams': [100.0],
         'e.jams': [139.0],
         'only_in_est.jams': [99.0],  # item missing from references
         'pair.jams': [72.0, 140.0],  # MIREX-style estimate
     }
     for item, vals in ests.items():
-        anns = [_tempo_annotation(vals, corpus, 'est1', confidences=[0.5, 0.5][:len(vals)] if len(vals) == 2
-                                  else None),
-                _tempo_annotation([v * 2 for v in vals[:1]], corpus, 'est2')]
+        anns = [
+            _tempo_annotation(vals, corpus, 'est1', confidences=[0.5, 0.5][: len(vals)] if len(vals) == 2 else None),
+            _tempo_annotation([v * 2 for v in vals[:1]], corpus, 'est2'),
+        ]
         _save(anns, join(out, 'edge_cases', 'est', item))
     # estimate file stored elsewhere but mapped via tempo_eval_id
-    _save([_tempo_annotation([121.0], corpus, 'est3')], join(out, 'edge_cases', 'est', 'deep', 'x', 'renamed.jams'),
-          identifiers={'tempo_eval_id': 'a.jams'})
+    _save(
+        [_tempo_annotation([121.0], corpus, 'est3')],
+        join(out, 'edge_cases', 'est', 'deep', 'x', 'renamed.jams'),
+        identifiers={'tempo_eval_id': 'a.jams'},
+    )
 
 
 def main():

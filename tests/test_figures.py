@@ -3,8 +3,13 @@ from os.path import join
 import pandas as pd
 import pytest
 
-from tempo_eval.figures import _find_appropriate_chart_range, render_horizontal_bar_chart, render_line_graph, \
-    render_scatter_plot, render_violin_plot
+from tempo_eval.figures import (
+    _find_appropriate_chart_range,
+    render_horizontal_bar_chart,
+    render_line_graph,
+    render_scatter_plot,
+    render_violin_plot,
+)
 
 
 def test_render_horizontal_bar_chart_bad_format():
@@ -40,9 +45,9 @@ def test_find_appropriate_chart_range():
     chart_range = _find_appropriate_chart_range(df)
     assert chart_range == (0.0, 0.2)
 
-    df = pd.DataFrame({'col': [99.]})
+    df = pd.DataFrame({'col': [99.0]})
     chart_range = _find_appropriate_chart_range(df)
-    assert chart_range == (0.0, 100.)
+    assert chart_range == (0.0, 100.0)
 
     df = pd.DataFrame({'col': [0.004]})
     chart_range = _find_appropriate_chart_range(df)

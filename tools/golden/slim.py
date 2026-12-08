@@ -6,6 +6,7 @@ so that their existence is still verified.
 
 Usage: python tools/golden/slim.py FULL_GOLDEN_DIR tests/golden SCENARIO_PATTERN...
 """
+
 import fnmatch
 import shutil
 import sys

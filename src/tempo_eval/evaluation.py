@@ -3,6 +3,7 @@ Core functions for evaluating tempo jams.
 
 This module must not contain any formatting or printing logic.
 """
+
 import logging
 import math
 import os
@@ -55,19 +56,21 @@ class Metric:
     [-0.02271693594286862]
     """
 
-    def __init__(self,
-                 name: str,
-                 formatted_name: str = None,
-                 description: str = None,
-                 eval_function: Callable[[Tempo, Tempo], EvalResult] = None,
-                 extract_function: Callable[[jams.Annotation], Tempo] = None,
-                 suitability_function: Callable[[Tempo], bool] = lambda x: True,
-                 significant_difference_function:
-                 Callable[[Dict[str, List[EvalResult]], Dict[str, List[EvalResult]], str, str],
-                          List[float]] = None,
-                 best_value: float = 1.,
-                 signed: bool = False,
-                 unit: Union[None, str] = '%') -> None:
+    def __init__(
+        self,
+        name: str,
+        formatted_name: str = None,
+        description: str = None,
+        eval_function: Callable[[Tempo, Tempo], EvalResult] = None,
+        extract_function: Callable[[jams.Annotation], Tempo] = None,
+        suitability_function: Callable[[Tempo], bool] = lambda x: True,
+        significant_difference_function: Callable[
+            [Dict[str, List[EvalResult]], Dict[str, List[EvalResult]], str, str], List[float]
+        ] = None,
+        best_value: float = 1.0,
+        signed: bool = False,
+        unit: Union[None, str] = '%',
+    ) -> None:
         """
         Create a metric using the given functions.
 
@@ -113,8 +116,7 @@ class Metric:
     def __repr__(self):
         return self.name
 
-    def _create_eval_functions(self, tolerances: Iterable[float])\
-            -> List[Callable[[Tempo, Tempo], EvalResult]]:
+    def _create_eval_functions(self, tolerances: Iterable[float]) -> List[Callable[[Tempo, Tempo], EvalResult]]:
         """
         Creates a list of functions that each take two arguments, but use
         different tolerances.
@@ -126,8 +128,10 @@ class Metric:
         if tolerances is None:
             return [self.eval_function]
         else:
+
             def fixed_tolerance(t):
                 return lambda a, b: self.eval_function(a, b, t)
+
             return [fixed_tolerance(t) for t in tolerances]
 
     def is_tempo_suitable(self, tempo) -> bool:
@@ -165,12 +169,17 @@ class Metric:
             tempi on the second level
         :rtype: dict[str, dict[str, object]]
         """
-        return {version: {item_id: self.extract_function(annotation) for item_id, annotation in annotations.items()}
-                for version, annotations in annotation_set.items()}
+        return {
+            version: {item_id: self.extract_function(annotation) for item_id, annotation in annotations.items()}
+            for version, annotations in annotation_set.items()
+        }
 
-    def eval_annotations(self, reference_annotation_set: Annotations,
-                         estimates_annotation_set: Annotations,
-                         tolerances: Iterable[float] = None) -> EvalResults:
+    def eval_annotations(
+        self,
+        reference_annotation_set: Annotations,
+        estimates_annotation_set: Annotations,
+        tolerances: Iterable[float] = None,
+    ) -> EvalResults:
         """
         Evaluates annotations.
 
@@ -186,9 +195,9 @@ class Metric:
         estimated_tempi = self.extract_tempi(estimates_annotation_set)
         return self.eval_tempi(reference_tempi, estimated_tempi, tolerances)
 
-    def eval_tempi(self, reference_tempi: Tempi,
-                   estimated_tempi: Tempi,
-                   tolerances: Iterable[float] = None) -> EvalResults:
+    def eval_tempi(
+        self, reference_tempi: Tempi, estimated_tempi: Tempi, tolerances: Iterable[float] = None
+    ) -> EvalResults:
         """
         Evaluates tempi for all provided tempi for each track.
 
@@ -207,7 +216,6 @@ class Metric:
         for groundtruth_version, specific_reference_tempi in reference_tempi.items():
             for item_id, reference_tempo in specific_reference_tempi.items():
                 for estimator, specific_estimated_tempi in estimated_tempi.items():
-
                     if groundtruth_version not in result:
                         result[groundtruth_version] = {}
                     if estimator not in result[groundtruth_version]:
@@ -216,37 +224,40 @@ class Metric:
                     if item_id in specific_estimated_tempi:
                         estimated_tempo = specific_estimated_tempi[item_id]
                         if isinstance(estimated_tempo, float) and estimated_tempo <= 0.0:
-                            logger.warning('Estimate {} BPM by \'{}\' for \'{}\' is <= 0.0 BPM. '
-                                           'Reference tempo in \'{}\' '
-                                           'is {} BPM. '
-                                           'We will ignore this estimate and treat it as \'no value\'.'
-                                           .format(estimated_tempo,
-                                                   estimator, item_id,
-                                                   groundtruth_version,
-                                                   reference_tempo))
+                            logger.warning(
+                                "Estimate {} BPM by '{}' for '{}' is <= 0.0 BPM. "
+                                "Reference tempo in '{}' "
+                                'is {} BPM. '
+                                "We will ignore this estimate and treat it as 'no value'.".format(
+                                    estimated_tempo, estimator, item_id, groundtruth_version, reference_tempo
+                                )
+                            )
                             estimated_tempo = None
                         # TODO: What, if it's a tuple for PScore, not a float?
                     else:
-                        logger.warning('Failed to find item \'{}\' in estimates by \'{}\'.'
-                                       .format(item_id, estimator))
+                        logger.warning("Failed to find item '{}' in estimates by '{}'.".format(item_id, estimator))
                         estimated_tempo = None
 
-                    comparison_results = [eval_function(reference_tempo,
-                                                        estimated_tempo)
-                                          for eval_function in eval_functions]
+                    comparison_results = [
+                        eval_function(reference_tempo, estimated_tempo) for eval_function in eval_functions
+                    ]
                     if estimated_tempo is not None and np.isnan(np.sum(comparison_results)):
-                        logger.warning('Metric {} returned nan: '
-                                       'item={}, estimator={}, estimate={} BPM, '
-                                       'reference_version={}, reference={} BPM'
-                                       .format(self.name,
-                                               item_id, estimator, estimated_tempo,
-                                               groundtruth_version, reference_tempo))
+                        logger.warning(
+                            'Metric {} returned nan: '
+                            'item={}, estimator={}, estimate={} BPM, '
+                            'reference_version={}, reference={} BPM'.format(
+                                self.name, item_id, estimator, estimated_tempo, groundtruth_version, reference_tempo
+                            )
+                        )
                     result[groundtruth_version][estimator][item_id] = comparison_results
         return result
 
-    def averages(self, eval_results: EvalResults,
-                 item_id_filter: Callable[[str, str], bool] = lambda x, y: True,
-                 undefined_value: float = None) -> AverageResults:
+    def averages(
+        self,
+        eval_results: EvalResults,
+        item_id_filter: Callable[[str, str], bool] = lambda x, y: True,
+        undefined_value: float = None,
+    ) -> AverageResults:
         """
         Calculate means and standard deviations for the given evaluation results.
         Possible INF and NaN values will be masked, i.e., ignored.
@@ -269,9 +280,9 @@ class Metric:
             for estimator, results in algorithms.items():
                 if groundtruth_version not in averages:
                     averages[groundtruth_version] = {}
-                filtered_values = np.array([value
-                                            for key, value in results.items()
-                                            if item_id_filter(groundtruth_version, key)])
+                filtered_values = np.array(
+                    [value for key, value in results.items() if item_id_filter(groundtruth_version, key)]
+                )
                 if filtered_values.shape[0] == 0:
                     averages[groundtruth_version][estimator] = [undefined_value], [undefined_value]
                     continue
@@ -284,10 +295,9 @@ class Metric:
         return averages
 
 
-def equal1(reference_tempo: PlainTempo,
-           estimated_tempo: Union[PlainTempo, None],
-           tolerance: float = 0.04,
-           factor: float = 1.0) -> bool:
+def equal1(
+    reference_tempo: PlainTempo, estimated_tempo: Union[PlainTempo, None], tolerance: float = 0.04, factor: float = 1.0
+) -> bool:
     """
     Determines whether two tempi are considered *equal*, given an allowed tolerance
     and factor.
@@ -314,12 +324,10 @@ def equal1(reference_tempo: PlainTempo,
         return False
     if tolerance < 0 or tolerance > 1:
         raise ValueError('Tolerance must be in [0, 1]')
-    return abs(reference_tempo*factor-estimated_tempo) <= (reference_tempo*factor * tolerance)
+    return abs(reference_tempo * factor - estimated_tempo) <= (reference_tempo * factor * tolerance)
 
 
-def equal2(reference_tempo: PlainTempo,
-           estimated_tempo: Union[PlainTempo, None],
-           tolerance: float = 0.04) -> bool:
+def equal2(reference_tempo: PlainTempo, estimated_tempo: Union[PlainTempo, None], tolerance: float = 0.04) -> bool:
     """
     Determines whether two tempi are considered *equal*, given an allowed tolerance
     and the factors 1, 2, 3, 1/2, and 1/3.
@@ -341,16 +349,16 @@ def equal2(reference_tempo: PlainTempo,
         IEEE Transactions on Audio, Speech, and Language Processing,
         14(5):1832– 1844, 2006.
     """
-    return equal1(reference_tempo, estimated_tempo, tolerance, 1.0) \
-           or equal1(reference_tempo, estimated_tempo, tolerance, 2.0) \
-           or equal1(reference_tempo, estimated_tempo, tolerance, 3.0) \
-           or equal1(reference_tempo, estimated_tempo, tolerance, 1.0 / 2.0) \
-           or equal1(reference_tempo, estimated_tempo, tolerance, 1.0 / 3.0)
+    return (
+        equal1(reference_tempo, estimated_tempo, tolerance, 1.0)
+        or equal1(reference_tempo, estimated_tempo, tolerance, 2.0)
+        or equal1(reference_tempo, estimated_tempo, tolerance, 3.0)
+        or equal1(reference_tempo, estimated_tempo, tolerance, 1.0 / 2.0)
+        or equal1(reference_tempo, estimated_tempo, tolerance, 1.0 / 3.0)
+    )
 
 
-def p_score(reference_tempo: MirexTempo,
-            estimated_tempo: Union[MirexTempo, None],
-            tolerance: float = 0.08) -> float:
+def p_score(reference_tempo: MirexTempo, estimated_tempo: Union[MirexTempo, None], tolerance: float = 0.08) -> float:
     """
     P-Score is the weighted average of two tempi values.
     The weighting is based on a salience value (part of the ground truth).
@@ -372,14 +380,12 @@ def p_score(reference_tempo: MirexTempo,
         * `MIREX Audio Tempo Extraction 2006
           <https://www.music-ir.org/mirex/wiki/2006:Audio_Tempo_Extraction>`_
     """
-    return _mirex(reference_tempo,
-                  estimated_tempo,
-                  tolerance=tolerance)[0]
+    return _mirex(reference_tempo, estimated_tempo, tolerance=tolerance)[0]
 
 
-def one_correct(reference_tempo: MirexTempo,
-                estimated_tempo: Union[MirexTempo, None],
-                tolerance: float = 0.08) -> bool:
+def one_correct(
+    reference_tempo: MirexTempo, estimated_tempo: Union[MirexTempo, None], tolerance: float = 0.08
+) -> bool:
     """
     Fraction of estimates with at least one correct tempo value.
 
@@ -392,14 +398,12 @@ def one_correct(reference_tempo: MirexTempo,
     :return: fraction :math:`\\in [0,1]`
     :rtype: float
     """
-    return _mirex(reference_tempo,
-                  estimated_tempo,
-                  tolerance=tolerance)[1]
+    return _mirex(reference_tempo, estimated_tempo, tolerance=tolerance)[1]
 
 
-def both_correct(reference_tempo: MirexTempo,
-                 estimated_tempo: Union[MirexTempo, None],
-                 tolerance: float = 0.08) -> bool:
+def both_correct(
+    reference_tempo: MirexTempo, estimated_tempo: Union[MirexTempo, None], tolerance: float = 0.08
+) -> bool:
     """
     Fraction of estimates with two correct tempo values.
 
@@ -412,31 +416,27 @@ def both_correct(reference_tempo: MirexTempo,
     :return: fraction :math:`\\in [0,1]`
     :rtype: float
     """
-    return _mirex(reference_tempo,
-                  estimated_tempo,
-                  tolerance=tolerance)[2]
+    return _mirex(reference_tempo, estimated_tempo, tolerance=tolerance)[2]
 
 
-def _mirex(reference_tempo: MirexTempo,
-           estimated_tempo: Union[MirexTempo, None],
-           tolerance=0.08) -> (float, bool, bool):
+def _mirex(
+    reference_tempo: MirexTempo, estimated_tempo: Union[MirexTempo, None], tolerance=0.08
+) -> (float, bool, bool):
 
     if estimated_tempo is None:
-        return 0., False, False
+        return 0.0, False, False
     else:
         # for now call our own implementation, to avoid stumbling over
         # 0 values. See https://github.com/craffel/mir_eval/issues/298
-        return _mir_eval_detection(reference_tempo[0:2], reference_tempo[2],
-                                   estimated_tempo[0:2], tol=tolerance)
+        return _mir_eval_detection(reference_tempo[0:2], reference_tempo[2], estimated_tempo[0:2], tol=tolerance)
         # but we actually want to call mir_eval.tempo.detection
         # return mir_eval.tempo.detection(np.array([reference_tempo[0], reference_tempo[1]]), reference_tempo[2],
         #                                 np.array([estimated_tempo[0], estimated_tempo[1]]), tol=tolerance)
 
 
-def _mir_eval_detection(reference_tempi: MirexTempo,
-                        reference_weight: float,
-                        estimated_tempi: MirexTempo,
-                        tol: float = 0.08) -> (float, bool, bool):
+def _mir_eval_detection(
+    reference_tempi: MirexTempo, reference_weight: float, estimated_tempi: MirexTempo, tol: float = 0.08
+) -> (float, bool, bool):
     """
     Function copied from mir_eval.tempo.detection minus the validation.
 
@@ -456,8 +456,7 @@ def _mir_eval_detection(reference_tempi: MirexTempo,
     :rtype: (float, bool, bool)
     """
     if tol < 0 or tol > 1:
-        raise ValueError('invalid tolerance {}: must lie in the range '
-                         '[0, 1]')
+        raise ValueError('invalid tolerance {}: must lie in the range [0, 1]')
 
     hits = [False, False]
 
@@ -465,23 +464,18 @@ def _mir_eval_detection(reference_tempi: MirexTempo,
     for i, ref_t in enumerate(reference_tempi):
         if ref_t > 0:
             # Compute the relative error for this reference tempo
-            relative_error = min(
-                abs(ref_t - estimated_tempi[0]),
-                abs(ref_t - estimated_tempi[1])
-            ) / float(ref_t)
+            relative_error = min(abs(ref_t - estimated_tempi[0]), abs(ref_t - estimated_tempi[1])) / float(ref_t)
             # Count the hits
             hits[i] = relative_error <= tol
 
-    score = reference_weight * hits[0] + (1.0-reference_weight) * hits[1]
+    score = reference_weight * hits[0] + (1.0 - reference_weight) * hits[1]
     one = hits[0] or hits[1]
     both = hits[0] == hits[1] and hits[0]
 
     return score, one, both
 
 
-def pe1(reference_tempo: PlainTempo,
-        estimated_tempo: Union[PlainTempo, None],
-        factor: float = 1.0) -> float:
+def pe1(reference_tempo: PlainTempo, estimated_tempo: Union[PlainTempo, None], factor: float = 1.0) -> float:
     """
     Percentage error for two tempi values allowing for a given factor.
     If a reference tempo of 0 is given, this function returns NaN.
@@ -497,14 +491,13 @@ def pe1(reference_tempo: PlainTempo,
     """
     if estimated_tempo is None:
         return np.nan
-    if reference_tempo == 0.:
+    if reference_tempo == 0.0:
         return np.nan
     else:
-        return (estimated_tempo*factor-reference_tempo)/reference_tempo
+        return (estimated_tempo * factor - reference_tempo) / reference_tempo
 
 
-def pe2(reference_tempo: PlainTempo,
-        estimated_tempo: Union[PlainTempo, None]) -> float:
+def pe2(reference_tempo: PlainTempo, estimated_tempo: Union[PlainTempo, None]) -> float:
     """
     Percentage error for two tempi values allowing the factors
     1, 2, 3, 1/2, and 1/3 with the smallest absolute value.
@@ -522,23 +515,17 @@ def pe2(reference_tempo: PlainTempo,
         return np.nan
 
     pe1_1 = pe1(reference_tempo, estimated_tempo)
-    pe1_2 = pe1(reference_tempo, estimated_tempo, factor=2.)
+    pe1_2 = pe1(reference_tempo, estimated_tempo, factor=2.0)
     pe1_12 = pe1(reference_tempo, estimated_tempo, factor=0.5)
-    pe1_3 = pe1(reference_tempo, estimated_tempo, factor=3.)
-    pe1_13 = pe1(reference_tempo, estimated_tempo, factor=1. / 3.)
+    pe1_3 = pe1(reference_tempo, estimated_tempo, factor=3.0)
+    pe1_13 = pe1(reference_tempo, estimated_tempo, factor=1.0 / 3.0)
 
-    pe1s = {abs(pe1_1): pe1_1,
-            abs(pe1_2): pe1_2,
-            abs(pe1_12): pe1_12,
-            abs(pe1_3): pe1_3,
-            abs(pe1_13): pe1_13}
+    pe1s = {abs(pe1_1): pe1_1, abs(pe1_2): pe1_2, abs(pe1_12): pe1_12, abs(pe1_3): pe1_3, abs(pe1_13): pe1_13}
 
     return pe1s[min(pe1s.keys())]
 
 
-def ape1(reference_tempo: PlainTempo,
-         estimated_tempo: Union[PlainTempo, None],
-         factor: float = 1.0) -> float:
+def ape1(reference_tempo: PlainTempo, estimated_tempo: Union[PlainTempo, None], factor: float = 1.0) -> float:
     """
     Absolute percentage error for two tempi values allowing for a given factor.
     If a reference tempo of 0 is given, this function returns NaN.
@@ -558,13 +545,10 @@ def ape1(reference_tempo: PlainTempo,
     if estimated_tempo is None:
         return np.nan
 
-    return abs(pe1(reference_tempo=reference_tempo,
-                   estimated_tempo=estimated_tempo,
-                   factor=factor))
+    return abs(pe1(reference_tempo=reference_tempo, estimated_tempo=estimated_tempo, factor=factor))
 
 
-def ape2(reference_tempo: PlainTempo,
-         estimated_tempo: Union[PlainTempo, None]) -> float:
+def ape2(reference_tempo: PlainTempo, estimated_tempo: Union[PlainTempo, None]) -> float:
     """
     Minimum of the absolute percentage error for two tempi values allowing the factors
     1, 2, 3, 1/2, and 1/3.
@@ -585,16 +569,14 @@ def ape2(reference_tempo: PlainTempo,
 
     return min(
         ape1(reference_tempo, estimated_tempo),
-        ape1(reference_tempo, estimated_tempo, factor=2.),
+        ape1(reference_tempo, estimated_tempo, factor=2.0),
         ape1(reference_tempo, estimated_tempo, factor=0.5),
-        ape1(reference_tempo, estimated_tempo, factor=3.),
-        ape1(reference_tempo, estimated_tempo, factor=1. / 3.)
+        ape1(reference_tempo, estimated_tempo, factor=3.0),
+        ape1(reference_tempo, estimated_tempo, factor=1.0 / 3.0),
     )
 
 
-def oe1(reference_tempo: PlainTempo,
-        estimated_tempo: Union[PlainTempo, None],
-        factor: float = 1.0) -> float:
+def oe1(reference_tempo: PlainTempo, estimated_tempo: Union[PlainTempo, None], factor: float = 1.0) -> float:
     """
     Octave error for two tempi values allowing for a given factor.
     If a reference or estimated tempo of 0 is given, this function returns NaN.
@@ -610,16 +592,15 @@ def oe1(reference_tempo: PlainTempo,
     """
     if estimated_tempo is None:
         return np.nan
-    elif reference_tempo == 0.:
+    elif reference_tempo == 0.0:
         return np.nan
-    elif estimated_tempo == 0.:
+    elif estimated_tempo == 0.0:
         return np.nan
     else:
         return np.log2((estimated_tempo * factor) / reference_tempo)
 
 
-def oe2(reference_tempo: PlainTempo,
-        estimated_tempo: Union[PlainTempo, None]) -> float:
+def oe2(reference_tempo: PlainTempo, estimated_tempo: Union[PlainTempo, None]) -> float:
     """
     Octave error for two tempi values allowing the factors
     1, 2, 3, 1/2, and 1/3 with the smallest absolute value.
@@ -637,23 +618,17 @@ def oe2(reference_tempo: PlainTempo,
         return np.nan
 
     oe1_1 = oe1(reference_tempo, estimated_tempo)
-    oe1_2 = oe1(reference_tempo, estimated_tempo, factor=2.)
+    oe1_2 = oe1(reference_tempo, estimated_tempo, factor=2.0)
     oe1_12 = oe1(reference_tempo, estimated_tempo, factor=0.5)
-    oe1_3 = oe1(reference_tempo, estimated_tempo, factor=3.)
-    oe1_13 = oe1(reference_tempo, estimated_tempo, factor=1. / 3.)
+    oe1_3 = oe1(reference_tempo, estimated_tempo, factor=3.0)
+    oe1_13 = oe1(reference_tempo, estimated_tempo, factor=1.0 / 3.0)
 
-    oe1s = {abs(oe1_1): oe1_1,
-            abs(oe1_2): oe1_2,
-            abs(oe1_12): oe1_12,
-            abs(oe1_3): oe1_3,
-            abs(oe1_13): oe1_13}
+    oe1s = {abs(oe1_1): oe1_1, abs(oe1_2): oe1_2, abs(oe1_12): oe1_12, abs(oe1_3): oe1_3, abs(oe1_13): oe1_13}
 
     return oe1s[min(oe1s.keys())]
 
 
-def aoe1(reference_tempo: PlainTempo,
-         estimated_tempo: Union[PlainTempo, None],
-         factor: float = 1.0) -> float:
+def aoe1(reference_tempo: PlainTempo, estimated_tempo: Union[PlainTempo, None], factor: float = 1.0) -> float:
     """
     Absolute octave error for two tempi values allowing for a given factor.
     If a reference or estimated tempo of 0 is given, this function returns NaN.
@@ -671,13 +646,10 @@ def aoe1(reference_tempo: PlainTempo,
     """
     if estimated_tempo is None:
         return np.nan
-    return abs(oe1(reference_tempo=reference_tempo,
-                   estimated_tempo=estimated_tempo,
-                   factor=factor))
+    return abs(oe1(reference_tempo=reference_tempo, estimated_tempo=estimated_tempo, factor=factor))
 
 
-def aoe2(reference_tempo: PlainTempo,
-         estimated_tempo: Union[PlainTempo, None]) -> float:
+def aoe2(reference_tempo: PlainTempo, estimated_tempo: Union[PlainTempo, None]) -> float:
     """
     Minimum of the absolute octave error for two tempi values allowing the factors
     1, 2, 3, 1/2, and 1/3.
@@ -697,10 +669,10 @@ def aoe2(reference_tempo: PlainTempo,
 
     return min(
         aoe1(reference_tempo, estimated_tempo),
-        aoe1(reference_tempo, estimated_tempo, factor=2.),
+        aoe1(reference_tempo, estimated_tempo, factor=2.0),
         aoe1(reference_tempo, estimated_tempo, factor=0.5),
-        aoe1(reference_tempo, estimated_tempo, factor=3.),
-        aoe1(reference_tempo, estimated_tempo, factor=1. / 3.)
+        aoe1(reference_tempo, estimated_tempo, factor=3.0),
+        aoe1(reference_tempo, estimated_tempo, factor=1.0 / 3.0),
     )
 
 
@@ -717,11 +689,7 @@ def is_mirex_style(t: Tempo) -> bool:
     :rtype: bool
     """
     try:
-        return len(t) == 3 \
-               and 0. < t[0] <= 5000. \
-               and 0. < t[1] <= 5000. \
-               and t[0] < t[1] \
-               and 0. < t[2] < 1.
+        return len(t) == 3 and 0.0 < t[0] <= 5000.0 and 0.0 < t[1] <= 5000.0 and t[0] < t[1] and 0.0 < t[2] < 1.0
     except:
         return False
 
@@ -737,7 +705,7 @@ def is_single_bpm(t: Tempo) -> bool:
     :rtype: bool
     """
     try:
-        return 0. <= t <= 5000.
+        return 0.0 <= t <= 5000.0
     except:
         return False
 
@@ -752,9 +720,7 @@ def get_data(file_name: str) -> str:
     return join(str(annotations_root().parent), file_name)
 
 
-def get_references_path(dataset: str = None,
-                        folder_name: str = None,
-                        file_name: str = None) -> str:
+def get_references_path(dataset: str = None, folder_name: str = None, file_name: str = None) -> str:
     """
     Get real path for a reference data set.
 
@@ -770,9 +736,7 @@ def get_references_path(dataset: str = None,
         return path + os.sep
 
 
-def get_estimates_path(dataset: str = None,
-                       folder_name: str = None,
-                       file_name: str = None) -> str:
+def get_estimates_path(dataset: str = None, folder_name: str = None, file_name: str = None) -> str:
     """
     Get real path for an estimates data set.
 
@@ -852,12 +816,14 @@ def list_estimate_corpus_names() -> List[str]:
     return sorted([e for e in listdir(path) if not e.startswith('.') and isdir(join(path, e))])
 
 
-def read_annotations(path: str,
-                     derive_version: Callable[[str, jams.Annotation], str] = None,
-                     namespace: Union[str, Iterable[str]] = 'tempo',
-                     derive_item_id: Callable[[str, jams.JAMS], str] = lambda file, jam: basename(file),
-                     validate: bool = True,
-                     split_by_corpus: bool = False) -> Union[Dict[str, Annotations], Dict[str, Dict[str, Annotations]]]:
+def read_annotations(
+    path: str,
+    derive_version: Callable[[str, jams.Annotation], str] = None,
+    namespace: Union[str, Iterable[str]] = 'tempo',
+    derive_item_id: Callable[[str, jams.JAMS], str] = lambda file, jam: basename(file),
+    validate: bool = True,
+    split_by_corpus: bool = False,
+) -> Union[Dict[str, Annotations], Dict[str, Dict[str, Annotations]]]:
     """
     Recursively read all jam files from the given directory.
 
@@ -871,7 +837,7 @@ def read_annotations(path: str,
         if ``split_by_corpus`` the outermost dict uses corpus names as keys
     :raises FileNotFoundError: if ``path`` does not exist or is not a directory
     """
-    logger.debug('Reading annotations from \'{}\' ...'.format(path))
+    logger.debug("Reading annotations from '{}' ...".format(path))
 
     if not exists(path):
         raise FileNotFoundError('Annotations path does not exist: {}'.format(path))
@@ -879,7 +845,7 @@ def read_annotations(path: str,
         raise FileNotFoundError('Annotations path is not a directory: {}'.format(path))
 
     annotations = {}
-    for (dirpath, _, file_names) in walk(path):
+    for dirpath, _, file_names in walk(path):
         for file_name in [f for f in file_names if f.endswith('.jams')]:
             jam_file_name = join(dirpath, file_name)
             try:
@@ -907,22 +873,22 @@ def read_annotations(path: str,
                         if version not in base[ns]:
                             base[ns][version] = {}
                         if item_id in base[ns][version]:
-                            logger.warning('Found multiple \'{}\'-annotations with the same version ({}) for '
-                                           'item \'{}\'. Ignoring all but the first one.'
-                                           .format(ns, version, item_id))
+                            logger.warning(
+                                "Found multiple '{}'-annotations with the same version ({}) for "
+                                "item '{}'. Ignoring all but the first one.".format(ns, version, item_id)
+                            )
                         else:
                             base[ns][version][item_id] = annotation
             except Exception as e:
-                logger.error('Error while parsing JAMS file {}: {}'
-                             .format(jam_file_name, e))
+                logger.error('Error while parsing JAMS file {}: {}'.format(jam_file_name, e))
                 raise e
 
     return annotations
 
 
-def read_reference_annotations(corpus_name: str,
-                               namespace: Union[str, Iterable[str]] = 'tempo',
-                               validate: bool = True) -> Dict[str, Annotations]:
+def read_reference_annotations(
+    corpus_name: str, namespace: Union[str, Iterable[str]] = 'tempo', validate: bool = True
+) -> Dict[str, Annotations]:
     """
     Read annotations for reference datasets.
 
@@ -954,15 +920,12 @@ def read_reference_annotations(corpus_name: str,
     def item_id(file_name, _):
         return file_name.replace(path, '')
 
-    return read_annotations(path,
-                            namespace=namespace,
-                            derive_item_id=item_id,
-                            validate=validate)
+    return read_annotations(path, namespace=namespace, derive_item_id=item_id, validate=validate)
 
 
-def read_estimate_annotations(corpus_name: str,
-                              namespace: Union[str, Iterable[str]] = 'tempo',
-                              validate: bool = True) -> Dict[str, Annotations]:
+def read_estimate_annotations(
+    corpus_name: str, namespace: Union[str, Iterable[str]] = 'tempo', validate: bool = True
+) -> Dict[str, Annotations]:
     """
     Read annotations for estimates.
 
@@ -997,15 +960,12 @@ def read_estimate_annotations(corpus_name: str,
     def corpus_version(file_name, _):
         return os.sep.join(file_name.replace(path, '').split(os.sep)[0:2])
 
-    return read_annotations(path,
-                            namespace=namespace,
-                            derive_version=corpus_version,
-                            derive_item_id=item_id,
-                            validate=validate)
+    return read_annotations(
+        path, namespace=namespace, derive_version=corpus_version, derive_item_id=item_id, validate=validate
+    )
 
 
-def read_reference_tags(corpus_name: str,
-                        validate: bool = True) -> TagAnnotations:
+def read_reference_tags(corpus_name: str, validate: bool = True) -> TagAnnotations:
     """
     Read reference tags from the namespaces 'tag_open', 'tag_gtzan', and 'tag_fma_genre'.
 
@@ -1030,9 +990,9 @@ def read_reference_tags(corpus_name: str,
 
     .. seealso:: To extract tag values, use :py:func:`~tempo_eval.extract_tags`.
     """
-    tag_references = read_reference_annotations(corpus_name,
-                                                namespace=['tag_open', 'tag_gtzan', 'tag_fma_genre'],
-                                                validate=validate)
+    tag_references = read_reference_annotations(
+        corpus_name, namespace=['tag_open', 'tag_gtzan', 'tag_fma_genre'], validate=validate
+    )
     return tag_references
 
 
@@ -1060,9 +1020,9 @@ def item_ids_for_differing_annotations(eval_results: EvalResults) -> Dict[str, D
     return result
 
 
-def significant_difference(metric: Metric, eval_results: EvalResults,
-                           item_id_filter: Callable[[str], bool] = lambda x: True)\
-        -> Dict[str, Dict[str, Dict[str, List[float]]]]:
+def significant_difference(
+    metric: Metric, eval_results: EvalResults, item_id_filter: Callable[[str], bool] = lambda x: True
+) -> Dict[str, Dict[str, Dict[str, List[float]]]]:
     """
     Calculate p-values of McNemar's test. Only applicable for binary
     metrics like Accuracy1 or Accuracy2, but not for MAPE.
@@ -1099,11 +1059,9 @@ def significant_difference(metric: Metric, eval_results: EvalResults,
                 else:
                     # actually do some computation
                     filtered_results2 = _key_filter(results2, item_id_filter)
-                    pvalues[groundtruth_key][estimator1][estimator2]\
-                        = metric.significant_difference_function(filtered_results1,
-                                                                 filtered_results2,
-                                                                 estimator1_name=estimator1,
-                                                                 estimator2_name=estimator2)
+                    pvalues[groundtruth_key][estimator1][estimator2] = metric.significant_difference_function(
+                        filtered_results1, filtered_results2, estimator1_name=estimator1, estimator2_name=estimator2
+                    )
     return pvalues
 
 
@@ -1119,10 +1077,12 @@ def _key_filter(dictionary: Dict[Any, Any], predicate: Callable[[Any], bool]) ->
     return {key: value for key, value in dictionary.items() if predicate(key)}
 
 
-def mcnemar(estimator1_results: Dict[str, List[EvalResult]],
-            estimator2_results: Dict[str, List[EvalResult]],
-            estimator1_name: str = 'unknown_estimator1',
-            estimator2_name: str = 'unknown_estimator2') -> List[float]:
+def mcnemar(
+    estimator1_results: Dict[str, List[EvalResult]],
+    estimator2_results: Dict[str, List[EvalResult]],
+    estimator1_name: str = 'unknown_estimator1',
+    estimator2_name: str = 'unknown_estimator2',
+) -> List[float]:
     """
     Calculate McNemar's p-value for the results of two algorithms.
 
@@ -1146,9 +1106,11 @@ def mcnemar(estimator1_results: Dict[str, List[EvalResult]],
     for relative_jam_file_name in estimator1_results.keys():
         alg1_correct = estimator1_results[relative_jam_file_name]
         if relative_jam_file_name not in estimator2_results:
-            logger.warning('Item only occurs in set \'{}\', but not in \'{}\': {}'
-                           .format(estimator1_name, estimator2_name,
-                                   relative_jam_file_name))
+            logger.warning(
+                "Item only occurs in set '{}', but not in '{}': {}".format(
+                    estimator1_name, estimator2_name, relative_jam_file_name
+                )
+            )
             continue
         alg2_correct = estimator2_results[relative_jam_file_name]
         for i in range(len(alg1_correct)):
@@ -1159,18 +1121,21 @@ def mcnemar(estimator1_results: Dict[str, List[EvalResult]],
     # use binomial or chi_square distribution (threshold=25),
     # see e.g. https://machinelearningmastery.com/mcnemars-test-for-machine-learning/
     result = [
-        statsmodels.stats.contingency_tables.mcnemar(table,
-                                                     exact=np.min(table) <= 25,
-                                                     correction=np.min(table) > 25).pvalue
-        for table in contingency_tables]
+        statsmodels.stats.contingency_tables.mcnemar(
+            table, exact=np.min(table) <= 25, correction=np.min(table) > 25
+        ).pvalue
+        for table in contingency_tables
+    ]
 
     return result
 
 
-def ttest(estimator1_results: Dict[str, List[EvalResult]],
-          estimator2_results: Dict[str, List[EvalResult]],
-          estimator1_name: str = 'unknown_estimator1',
-          estimator2_name: str = 'unknown_estimator2') -> List[float]:
+def ttest(
+    estimator1_results: Dict[str, List[EvalResult]],
+    estimator2_results: Dict[str, List[EvalResult]],
+    estimator1_name: str = 'unknown_estimator1',
+    estimator2_name: str = 'unknown_estimator2',
+) -> List[float]:
     """
     Calculate t-test p-value for the results of two algorithms.
 
@@ -1184,9 +1149,11 @@ def ttest(estimator1_results: Dict[str, List[EvalResult]],
     b = []
     for relative_jam_file_name in estimator1_results.keys():
         if relative_jam_file_name not in estimator2_results:
-            logger.warning('Item only occurs in set \'{}\', but not in \'{}\': {}'
-                           .format(estimator1_name, estimator2_name,
-                                   relative_jam_file_name))
+            logger.warning(
+                "Item only occurs in set '{}', but not in '{}': {}".format(
+                    estimator1_name, estimator2_name, relative_jam_file_name
+                )
+            )
             continue
         a.append(estimator1_results[relative_jam_file_name])
         b.append(estimator2_results[relative_jam_file_name])
@@ -1201,7 +1168,7 @@ def ttest(estimator1_results: Dict[str, List[EvalResult]],
         a_valid = a1[valid_indices]
         b_valid = b1[valid_indices]
         if np.array_equal(a_valid, b_valid):
-            p = 1.
+            p = 1.0
         else:
             # ensure that we compare only valid values
             _, p = ttest_rel(a_valid, b_valid)
@@ -1223,8 +1190,11 @@ def _get_version(annotation: jams.Annotation, include_corpus: bool = False) -> s
     v = annotation.annotation_metadata.version
 
     if not v:
-        logger.warning('For a reference dataset, a version should be present to uniquely identify it. {}'
-                       .format(annotation.annotation_metadata))
+        logger.warning(
+            'For a reference dataset, a version should be present to uniquely identify it. {}'.format(
+                annotation.annotation_metadata
+            )
+        )
         # artificial corpus name, based on the hash value of the json dump
         v = 'unknown_version({})'.format(hash(annotation.annotation_metadata.dumps()))
 
@@ -1288,8 +1258,9 @@ def extract_tempo(tempo_annotations: jams.Annotation) -> PlainTempo:
     elif observation_length == 0:
         raise ValueError('Encountered tempo annotation with no observation in {}'.format(tempo_annotations))
     else:
-        raise ValueError('Don\'t know what to do with more than two tempo annotations. Jams: {}'
-                         .format(tempo_annotations))
+        raise ValueError(
+            "Don't know what to do with more than two tempo annotations. Jams: {}".format(tempo_annotations)
+        )
 
     return reference_tempo
 
@@ -1325,16 +1296,16 @@ def extract_tempi_and_salience(tempo_annotations: jams.Annotation) -> MirexTempo
         tempo2 = observations[1].value
         salience1 = observations[0].confidence
     elif observation_length == 0:
-        raise ValueError('Encountered tempo annotation with no observation in {}'
-                         .format(tempo_annotations))
+        raise ValueError('Encountered tempo annotation with no observation in {}'.format(tempo_annotations))
     else:
-        raise ValueError('Don\'t know what to do with more than two tempo annotations. Jams: {}'
-                         .format(tempo_annotations))
+        raise ValueError(
+            "Don't know what to do with more than two tempo annotations. Jams: {}".format(tempo_annotations)
+        )
     # MIREX ordering rule
     if tempo1 < tempo2:
         return tempo1, tempo2, salience1
     else:
-        return tempo2, tempo1, 1.-salience1
+        return tempo2, tempo1, 1.0 - salience1
 
 
 def extract_tempo_from_beats(beat_annotations: jams.Annotation) -> Tuple[PlainTempo, PlainTempo, float, float]:
@@ -1373,15 +1344,14 @@ def extract_c_var_from_beats(annotation_set: Dict[str, Dict[str, jams.Annotation
                 _, _, _, c_var = extract_tempo_from_beats(annotation)
                 c_vars[item_id] = c_var
             except Exception as e:
-                logger.error('Failed to extract normalized '
-                             'tempo std from annotation {}: {}'
-                             .format(annotation, e))
+                logger.error('Failed to extract normalized tempo std from annotation {}: {}'.format(annotation, e))
         result[version] = c_vars
     return result
 
 
-def fraction_lt_c_var(norm_c_vars: Dict[str, Dict[str, float]],
-                      thresholds: Iterable[float] = None) -> Dict[str, List[float]]:
+def fraction_lt_c_var(
+    norm_c_vars: Dict[str, Dict[str, float]], thresholds: Iterable[float] = None
+) -> Dict[str, List[float]]:
     """
     Fraction of coefficient of variation values below a threshold (lt == less than).
 
@@ -1391,11 +1361,12 @@ def fraction_lt_c_var(norm_c_vars: Dict[str, Dict[str, float]],
     """
     if thresholds is None:
         thresholds = np.arange(0, 0.5, 0.005)
-    return {version: fraction_lt_thresholds(norm_c_vars[version].values(), thresholds) for version in norm_c_vars.keys()}
+    return {
+        version: fraction_lt_thresholds(norm_c_vars[version].values(), thresholds) for version in norm_c_vars.keys()
+    }
 
 
-def items_lt_c_var(beat_annotations: Annotations,
-                   thresholds: Iterable[float] = None) -> Dict[str, List[Set[str]]]:
+def items_lt_c_var(beat_annotations: Annotations, thresholds: Iterable[float] = None) -> Dict[str, List[Set[str]]]:
     """
     Find item ids of those items with a coefficient of variation
     below a given threshold. If no thresholds are specified, the following
@@ -1417,17 +1388,14 @@ def items_lt_c_var(beat_annotations: Annotations,
                 _, _, _, c_var = extract_tempo_from_beats(annotation)
                 c_vars.append((item_id, c_var))
             except:
-                logger.error('Failed to extract normalized tempo '
-                             'std from annotation {}'.format(annotation))
-        result[version] = [set([v[0]
-                                for v in c_vars
-                                if v[1] < threshold])
-                           for threshold in thresholds]
+                logger.error('Failed to extract normalized tempo std from annotation {}'.format(annotation))
+        result[version] = [set([v[0] for v in c_vars if v[1] < threshold]) for threshold in thresholds]
     return result
 
 
-def items_in_tempo_intervals(tempo_annotation_set: Annotations,
-                             intervals: Iterable[Tuple[int, int]] = None) -> Dict[str, List[Set[str]]]:
+def items_in_tempo_intervals(
+    tempo_annotation_set: Annotations, intervals: Iterable[Tuple[int, int]] = None
+) -> Dict[str, List[Set[str]]]:
     """
     Find item ids with tempo values in given intervals.
     If no intervals are specified, the following expression is used::
@@ -1445,13 +1413,11 @@ def items_in_tempo_intervals(tempo_annotation_set: Annotations,
         result[version] = []
 
         # create sorted list of tuples
-        tempo_items = [(extract_tempo(annotation), item_id)
-                       for item_id, annotation in annotations.items()]
+        tempo_items = [(extract_tempo(annotation), item_id) for item_id, annotation in annotations.items()]
         sorted_tempo_items = sorted(tempo_items, key=lambda x: x[0])
 
         last_lo = 0
         for interval in intervals:
-
             # naive implementation:
 
             # items = []
@@ -1495,9 +1461,9 @@ def items_per_tag(tag_reference_set: Annotations) -> Dict[str, Dict[str, Set[str
     return result
 
 
-def fraction_lt_thresholds(values: Iterable[float],
-                           thresholds: Iterable[float],
-                           key: Callable[[Any], Any] = None) -> List[float]:
+def fraction_lt_thresholds(
+    values: Iterable[float], thresholds: Iterable[float], key: Callable[[Any], Any] = None
+) -> List[float]:
     """
     Calculates what fraction of items is less than a given
     threshold for a list of thresholds.
@@ -1513,13 +1479,12 @@ def fraction_lt_thresholds(values: Iterable[float],
     result = []
     for threshold in thresholds:
         i = bisect_left(sorted_list, threshold)
-        fraction = float(i)/len(values_list)
+        fraction = float(i) / len(values_list)
         result.append(fraction)
     return result
 
 
-def basic_statistics(tempo_annotation_set: Annotations,
-                     estimates: bool = False) -> pd.DataFrame:
+def basic_statistics(tempo_annotation_set: Annotations, estimates: bool = False) -> pd.DataFrame:
     """
     Calculate basic statistics about a set of annotations, incl.
     number of tracks, min BPM value, max BPM value, sweet octave start
@@ -1544,9 +1509,7 @@ def basic_statistics(tempo_annotation_set: Annotations,
     for version in index:
         annotations = tempo_annotation_set[version]
         # ignore 0.0 BPM estimates.
-        tempi = [extract_tempo(annotation)
-                 for annotation in annotations.values()
-                 if extract_tempo(annotation) > 0.]
+        tempi = [extract_tempo(annotation) for annotation in annotations.values() if extract_tempo(annotation) > 0.0]
         octave, percentage = sweet_octave(tempi)
         avg = mean(tempi)
         if len(tempi) > 1:
@@ -1590,9 +1553,9 @@ def sweet_octave(tempi: List[float]) -> Tuple[float, float]:
     """
     max_in_octave = 0
     max_octave = 0
-    for octave_start in range(1, math.ceil(max([v for v in tempi
-                                                if not math.isnan(v)
-                                                   and not math.isinf(v) and not math.isinf(v)]))):
+    for octave_start in range(
+        1, math.ceil(max([v for v in tempi if not math.isnan(v) and not math.isinf(v) and not math.isinf(v)]))
+    ):
         in_octave = len([t for t in tempi if octave_start <= t < 2 * octave_start])
         if in_octave > max_in_octave:
             max_in_octave = in_octave
@@ -1600,184 +1563,219 @@ def sweet_octave(tempi: List[float]) -> Tuple[float, float]:
     return max_octave, max_in_octave / float(len(tempi))
 
 
-ACC1 = Metric('Accuracy1',
-              formatted_name='Accuracy<sub>1</sub>',
-              description='Accuracy<sub>1</sub> is defined as the percentage '
-                          'of correct estimates, allowing a 4% tolerance for '
-                          'individual BPM values.',
-              suitability_function=is_single_bpm,
-              eval_function=equal1,
-              extract_function=extract_tempo,
-              significant_difference_function=mcnemar)
+ACC1 = Metric(
+    'Accuracy1',
+    formatted_name='Accuracy<sub>1</sub>',
+    description='Accuracy<sub>1</sub> is defined as the percentage '
+    'of correct estimates, allowing a 4% tolerance for '
+    'individual BPM values.',
+    suitability_function=is_single_bpm,
+    eval_function=equal1,
+    extract_function=extract_tempo,
+    significant_difference_function=mcnemar,
+)
 """Accuracy 1."""
 
-ACC2 = Metric('Accuracy2',
-              formatted_name='Accuracy<sub>2</sub>',
-              description='Accuracy<sub>2</sub> additionally permits '
-                          'estimates to be wrong by a factor of 2, 3, '
-                          '1/2 or 1/3 '
-                          '(so-called *octave errors*).',
-              suitability_function=is_single_bpm,
-              eval_function=equal2,
-              extract_function=extract_tempo,
-              significant_difference_function=mcnemar)
+ACC2 = Metric(
+    'Accuracy2',
+    formatted_name='Accuracy<sub>2</sub>',
+    description='Accuracy<sub>2</sub> additionally permits '
+    'estimates to be wrong by a factor of 2, 3, '
+    '1/2 or 1/3 '
+    '(so-called *octave errors*).',
+    suitability_function=is_single_bpm,
+    eval_function=equal2,
+    extract_function=extract_tempo,
+    significant_difference_function=mcnemar,
+)
 """Accuracy 2."""
 
-APE1 = Metric('APE1', formatted_name='APE<sub>1</sub>',
-              description='APE<sub>1</sub> is defined as absolute '
-                          'percentage error between an estimate '
-                          'and a reference value: '
-                          '<code>APE<sub>1</sub>(E) = |(E-R)/R|</code>.',
-              best_value=0.,
-              suitability_function=is_single_bpm,
-              eval_function=ape1,
-              extract_function=extract_tempo,
-              significant_difference_function=ttest)
+APE1 = Metric(
+    'APE1',
+    formatted_name='APE<sub>1</sub>',
+    description='APE<sub>1</sub> is defined as absolute '
+    'percentage error between an estimate '
+    'and a reference value: '
+    '<code>APE<sub>1</sub>(E) = |(E-R)/R|</code>.',
+    best_value=0.0,
+    suitability_function=is_single_bpm,
+    eval_function=ape1,
+    extract_function=extract_tempo,
+    significant_difference_function=ttest,
+)
 """Absolute percentage error 1 (APE1)."""
 
-APE2 = Metric('APE2', formatted_name='APE<sub>2</sub>',
-              description='APE<sub>2</sub> is the minimum of '
-                          'APE<sub>1</sub> allowing the octave '
-                          'errors 2, 3, 1/2, and 1/3: '
-                          '<code>APE<sub>2</sub>(E) = min('
-                          'APE<sub>1</sub>(E), APE<sub>1</sub>(2E), '
-                          'APE<sub>1</sub>(3E), APE<sub>1</sub>(&frac12;E), '
-                          'APE<sub>1</sub>(&frac13;E))</code>.',
-              best_value=0.,
-              suitability_function=is_single_bpm,
-              eval_function=ape2,
-              extract_function=extract_tempo,
-              significant_difference_function=ttest)
+APE2 = Metric(
+    'APE2',
+    formatted_name='APE<sub>2</sub>',
+    description='APE<sub>2</sub> is the minimum of '
+    'APE<sub>1</sub> allowing the octave '
+    'errors 2, 3, 1/2, and 1/3: '
+    '<code>APE<sub>2</sub>(E) = min('
+    'APE<sub>1</sub>(E), APE<sub>1</sub>(2E), '
+    'APE<sub>1</sub>(3E), APE<sub>1</sub>(&frac12;E), '
+    'APE<sub>1</sub>(&frac13;E))</code>.',
+    best_value=0.0,
+    suitability_function=is_single_bpm,
+    eval_function=ape2,
+    extract_function=extract_tempo,
+    significant_difference_function=ttest,
+)
 """Absolute percentage error 2 (APE2), allowing octave errors."""
 
-PE1 = Metric('PE1', formatted_name='PE<sub>1</sub>',
-             description='PE<sub>1</sub> is defined as percentage '
-                         'error between an estimate <code>E</code> and a '
-                         'reference value <code>R</code>: '
-                         '<code>PE<sub>1</sub>(E) = (E-R)/R</code>.',
-             best_value=0.,
-             suitability_function=is_single_bpm,
-             eval_function=pe1,
-             signed=True,
-             extract_function=extract_tempo,
-             significant_difference_function=ttest)
+PE1 = Metric(
+    'PE1',
+    formatted_name='PE<sub>1</sub>',
+    description='PE<sub>1</sub> is defined as percentage '
+    'error between an estimate <code>E</code> and a '
+    'reference value <code>R</code>: '
+    '<code>PE<sub>1</sub>(E) = (E-R)/R</code>.',
+    best_value=0.0,
+    suitability_function=is_single_bpm,
+    eval_function=pe1,
+    signed=True,
+    extract_function=extract_tempo,
+    significant_difference_function=ttest,
+)
 """Percentage error 1 (PE1)."""
 
-PE2 = Metric('PE2', formatted_name='PE<sub>2</sub>',
-             description='PE<sub>2</sub> is the signed PE<sub>1</sub> '
-                         'corresponding to the minimum absolute '
-                         'PE<sub>1</sub> allowing the octave'
-                         'errors 2, 3, 1/2, and 1/3: '
-                         '<code>PE<sub>2</sub>(E) = arg min<sub>x</sub>(|x|) with x ∈ '
-                         '{PE<sub>1</sub>(E), PE<sub>1</sub>(2E), '
-                         'PE<sub>1</sub>(3E), PE<sub>1</sub>(&frac12;E), '
-                         'PE<sub>1</sub>(&frac13;E)}</code>',
-             best_value=0.,
-             suitability_function=is_single_bpm,
-             eval_function=pe2,
-             signed=True,
-             extract_function=extract_tempo,
-             significant_difference_function=ttest)
+PE2 = Metric(
+    'PE2',
+    formatted_name='PE<sub>2</sub>',
+    description='PE<sub>2</sub> is the signed PE<sub>1</sub> '
+    'corresponding to the minimum absolute '
+    'PE<sub>1</sub> allowing the octave'
+    'errors 2, 3, 1/2, and 1/3: '
+    '<code>PE<sub>2</sub>(E) = arg min<sub>x</sub>(|x|) with x ∈ '
+    '{PE<sub>1</sub>(E), PE<sub>1</sub>(2E), '
+    'PE<sub>1</sub>(3E), PE<sub>1</sub>(&frac12;E), '
+    'PE<sub>1</sub>(&frac13;E)}</code>',
+    best_value=0.0,
+    suitability_function=is_single_bpm,
+    eval_function=pe2,
+    signed=True,
+    extract_function=extract_tempo,
+    significant_difference_function=ttest,
+)
 """Percentage error 2 (PE2), allowing octave errors."""
 
-OE1 = Metric('OE1', formatted_name='OE<sub>1</sub>',
-             description='OE<sub>1</sub> is defined as octave '
-                         'error between an estimate <code>E</code> and a '
-                         'reference value <code>R</code>.'
-                         'This means that the most common errors'
-                         '&mdash;by a factor of 2 or &frac12;&mdash;'
-                         'have the same magnitude, namely 1: '
-                         '<code>OE<sub>2</sub>(E) = log<sub>2</sub>(E/R)</code>.',
-             best_value=0.,
-             unit='TO',
-             suitability_function=is_single_bpm,
-             eval_function=oe1,
-             signed=True,
-             extract_function=extract_tempo,
-             significant_difference_function=ttest)
+OE1 = Metric(
+    'OE1',
+    formatted_name='OE<sub>1</sub>',
+    description='OE<sub>1</sub> is defined as octave '
+    'error between an estimate <code>E</code> and a '
+    'reference value <code>R</code>.'
+    'This means that the most common errors'
+    '&mdash;by a factor of 2 or &frac12;&mdash;'
+    'have the same magnitude, namely 1: '
+    '<code>OE<sub>2</sub>(E) = log<sub>2</sub>(E/R)</code>.',
+    best_value=0.0,
+    unit='TO',
+    suitability_function=is_single_bpm,
+    eval_function=oe1,
+    signed=True,
+    extract_function=extract_tempo,
+    significant_difference_function=ttest,
+)
 """Octave error 1 (OE1)."""
 
-OE2 = Metric('OE2', formatted_name='OE<sub>2</sub>',
-             description='OE<sub>2</sub> is the signed OE<sub>1</sub> '
-                         'corresponding to the minimum absolute '
-                         'OE<sub>1</sub> allowing the octave'
-                         'errors 2, 3, 1/2, and 1/3: '
-                         '<code>OE<sub>2</sub>(E) = '
-                         'arg min<sub>x</sub>(|x|) with x ∈ '
-                         '{OE<sub>1</sub>(E), OE<sub>1</sub>(2E), '
-                         'OE<sub>1</sub>(3E), OE<sub>1</sub>(&frac12;E), '
-                         'OE<sub>1</sub>(&frac13;E)}</code>',
-             best_value=0.,
-             unit='TO',
-             suitability_function=is_single_bpm,
-             eval_function=oe2,
-             signed=True,
-             extract_function=extract_tempo,
-             significant_difference_function=ttest)
+OE2 = Metric(
+    'OE2',
+    formatted_name='OE<sub>2</sub>',
+    description='OE<sub>2</sub> is the signed OE<sub>1</sub> '
+    'corresponding to the minimum absolute '
+    'OE<sub>1</sub> allowing the octave'
+    'errors 2, 3, 1/2, and 1/3: '
+    '<code>OE<sub>2</sub>(E) = '
+    'arg min<sub>x</sub>(|x|) with x ∈ '
+    '{OE<sub>1</sub>(E), OE<sub>1</sub>(2E), '
+    'OE<sub>1</sub>(3E), OE<sub>1</sub>(&frac12;E), '
+    'OE<sub>1</sub>(&frac13;E)}</code>',
+    best_value=0.0,
+    unit='TO',
+    suitability_function=is_single_bpm,
+    eval_function=oe2,
+    signed=True,
+    extract_function=extract_tempo,
+    significant_difference_function=ttest,
+)
 """Octave error 2 (OE2)."""
 
-AOE1 = Metric('AOE1', formatted_name='AOE<sub>1</sub>',
-              description='AOE<sub>1</sub> is defined as absolute '
-                          'octave error between an estimate '
-                          'and a reference value: '
-                          '<code>AOE<sub>1</sub>(E) = '
-                          '|log<sub>2</sub>(E/R)|</code>.',
-              best_value=0.,
-              unit='TO',
-              suitability_function=is_single_bpm,
-              eval_function=aoe1,
-              extract_function=extract_tempo,
-              significant_difference_function=ttest)
+AOE1 = Metric(
+    'AOE1',
+    formatted_name='AOE<sub>1</sub>',
+    description='AOE<sub>1</sub> is defined as absolute '
+    'octave error between an estimate '
+    'and a reference value: '
+    '<code>AOE<sub>1</sub>(E) = '
+    '|log<sub>2</sub>(E/R)|</code>.',
+    best_value=0.0,
+    unit='TO',
+    suitability_function=is_single_bpm,
+    eval_function=aoe1,
+    extract_function=extract_tempo,
+    significant_difference_function=ttest,
+)
 """Absolute octave error 1 (AOE1)."""
 
-AOE2 = Metric('AOE2', formatted_name='AOE<sub>2</sub>',
-              description='AOE<sub>2</sub> is the minimum of '
-                          'AOE<sub>1</sub> allowing the octave '
-                          'errors 2, 3, 1/2, and 1/3: '
-                          '<code>AOE<sub>2</sub>(E) = min('
-                          'AOE<sub>1</sub>(E), AOE<sub>1</sub>(2E), '
-                          'AOE<sub>1</sub>(3E), AOE<sub>1</sub>(&frac12;E), '
-                          'AOE<sub>1</sub>(&frac13;E))</code>.',
-              best_value=0.,
-              unit='TO',
-              suitability_function=is_single_bpm,
-              eval_function=aoe2,
-              extract_function=extract_tempo,
-              significant_difference_function=ttest)
+AOE2 = Metric(
+    'AOE2',
+    formatted_name='AOE<sub>2</sub>',
+    description='AOE<sub>2</sub> is the minimum of '
+    'AOE<sub>1</sub> allowing the octave '
+    'errors 2, 3, 1/2, and 1/3: '
+    '<code>AOE<sub>2</sub>(E) = min('
+    'AOE<sub>1</sub>(E), AOE<sub>1</sub>(2E), '
+    'AOE<sub>1</sub>(3E), AOE<sub>1</sub>(&frac12;E), '
+    'AOE<sub>1</sub>(&frac13;E))</code>.',
+    best_value=0.0,
+    unit='TO',
+    suitability_function=is_single_bpm,
+    eval_function=aoe2,
+    extract_function=extract_tempo,
+    significant_difference_function=ttest,
+)
 """Absolute octave error 2 (AOE2)."""
 
-PSCORE = Metric('P-Score', eval_function=p_score,
-                description='P-Score is defined as the average of two tempi weighted by '
-                            'their perceptual strength, allowing an 8% tolerance for '
-                            'both tempo values '
-                            '[[MIREX 2006 Definition]'
-                            '(https://www.music-ir.org/mirex/wiki/2006:Audio_Tempo_Extraction#Evaluation_Procedures)].',
-                unit=None,
-                suitability_function=is_mirex_style,
-                extract_function=extract_tempi_and_salience,
-                significant_difference_function=ttest)
+PSCORE = Metric(
+    'P-Score',
+    eval_function=p_score,
+    description='P-Score is defined as the average of two tempi weighted by '
+    'their perceptual strength, allowing an 8% tolerance for '
+    'both tempo values '
+    '[[MIREX 2006 Definition]'
+    '(https://www.music-ir.org/mirex/wiki/2006:Audio_Tempo_Extraction#Evaluation_Procedures)].',
+    unit=None,
+    suitability_function=is_mirex_style,
+    extract_function=extract_tempi_and_salience,
+    significant_difference_function=ttest,
+)
 """P-Score."""
 
-ONE_CORRECT = Metric('One Correct',
-                     description='One Correct is the fraction of estimate '
-                                 'pairs of which at least one of the two '
-                                 'values is equal to a reference value '
-                                 '(within an 8% tolerance).',
-                     eval_function=one_correct,
-                     suitability_function=is_mirex_style,
-                     extract_function=extract_tempi_and_salience,
-                     unit=None,
-                     significant_difference_function=mcnemar)
+ONE_CORRECT = Metric(
+    'One Correct',
+    description='One Correct is the fraction of estimate '
+    'pairs of which at least one of the two '
+    'values is equal to a reference value '
+    '(within an 8% tolerance).',
+    eval_function=one_correct,
+    suitability_function=is_mirex_style,
+    extract_function=extract_tempi_and_salience,
+    unit=None,
+    significant_difference_function=mcnemar,
+)
 """One of two estimates correct."""
 
-BOTH_CORRECT = Metric('Both Correct',
-                      description='Both Correct is the fraction of estimate '
-                                  'pairs of which both '
-                                  'values are equal to the reference values '
-                                  '(within an 8% tolerance).',
-                      eval_function=both_correct,
-                      extract_function=extract_tempi_and_salience,
-                      suitability_function=is_mirex_style,
-                      unit=None,
-                      significant_difference_function=mcnemar)
+BOTH_CORRECT = Metric(
+    'Both Correct',
+    description='Both Correct is the fraction of estimate '
+    'pairs of which both '
+    'values are equal to the reference values '
+    '(within an 8% tolerance).',
+    eval_function=both_correct,
+    extract_function=extract_tempi_and_salience,
+    suitability_function=is_mirex_style,
+    unit=None,
+    significant_difference_function=mcnemar,
+)
 """Both correct."""

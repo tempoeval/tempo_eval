@@ -17,10 +17,7 @@ def test_tempo_eval_help(script_runner):
 def test_tempo_eval_gtzan(script_runner, tmpdir):
     output_dir = str(tmpdir)
 
-    ret = script_runner.run('tempo_eval',
-                            '-c', 'gtzan',
-                            '-d', output_dir,
-                            '-s', 'L')
+    ret = script_runner.run('tempo_eval', '-c', 'gtzan', '-d', output_dir, '-s', 'L')
     assert ret.success
     assert exists(join(output_dir, 'index.md'))
     assert exists(join(output_dir, 'gtzan.md'))
@@ -37,26 +34,17 @@ def test_convert2jams_help(script_runner):
 
 def test_convert2jams_required_args(script_runner, tmpdir):
 
-    ret = script_runner.run('convert2jams',
-                            '-i', str(tmpdir),
-                            '-a', 'some_dir')
+    ret = script_runner.run('convert2jams', '-i', str(tmpdir), '-a', 'some_dir')
     assert not ret.success
     assert 2 == ret.returncode  # because corpus is missing
     assert 'No corpus name provided' in ret.stderr
 
-    ret = script_runner.run('convert2jams',
-                            '-i', str(tmpdir),
-                            '-a', 'some_dir',
-                            '-c', 'corpus')
+    ret = script_runner.run('convert2jams', '-i', str(tmpdir), '-a', 'some_dir', '-c', 'corpus')
     assert not ret.success
     assert 2 == ret.returncode  # because version is missing
     assert 'No annotation version provided' in ret.stderr
 
-    ret = script_runner.run('convert2jams',
-                            '-i', str(tmpdir),
-                            '-a', 'some_dir',
-                            '-c', 'corpus',
-                            '-v', 'version')
+    ret = script_runner.run('convert2jams', '-i', str(tmpdir), '-a', 'some_dir', '-c', 'corpus', '-v', 'version')
     assert ret.success  # because input dir is empty
 
 
@@ -68,12 +56,9 @@ def test_convert2jams_unsupported_format(script_runner, tmpdir):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            '-d', str(tmpdir),
-                            '-i', csv_file,
-                            '-a', 'some_dir',
-                            '-c', corpus,
-                            '-v', version)
+    ret = script_runner.run(
+        'convert2jams', '-d', str(tmpdir), '-i', csv_file, '-a', 'some_dir', '-c', corpus, '-v', version
+    )
 
     # unsupported format
     assert not ret.success
@@ -92,13 +77,9 @@ def test_convert2jams_fake_audio_files(script_runner, tmpdir):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            '-d', str(tmpdir),
-                            '-i', csv_file,
-                            '-a', str(tmpdir),
-                            '-c', corpus,
-                            '-v', version,
-                            '--verbose')
+    ret = script_runner.run(
+        'convert2jams', '-d', str(tmpdir), '-i', csv_file, '-a', str(tmpdir), '-c', corpus, '-v', version, '--verbose'
+    )
     assert ret.success
     jams.load(jams_file)
     assert 'Failed to extract audio duration' in ret.stderr
@@ -113,13 +94,9 @@ def test_convert2jams_csv(script_runner, tmpdir):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            '-d', str(tmpdir),
-                            '-i', csv_file,
-                            '-a', 'some_dir',
-                            '-c', corpus,
-                            '-v', version,
-                            '--flatten')
+    ret = script_runner.run(
+        'convert2jams', '-d', str(tmpdir), '-i', csv_file, '-a', 'some_dir', '-c', corpus, '-v', version, '--flatten'
+    )
     assert ret.success
     jam = jams.load(jams_file)
     assert jam.annotations[0].annotation_metadata.corpus == corpus
@@ -136,11 +113,7 @@ def test_convert2jams_tsv(script_runner, tmpdir):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            '-i', tsv_file,
-                            '-a', 'some_dir',
-                            '-c', corpus,
-                            '-v', version)
+    ret = script_runner.run('convert2jams', '-i', tsv_file, '-a', 'some_dir', '-c', corpus, '-v', version)
     assert ret.success
     jam = jams.load(jams_file)
     assert jam.annotations[0].annotation_metadata.corpus == corpus
@@ -158,12 +131,9 @@ def test_convert2jams_json(script_runner, tmpdir):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            '-i', json_file,
-                            '-a', 'some_dir',
-                            '-c', corpus,
-                            '-v', version,
-                            '--flatten')
+    ret = script_runner.run(
+        'convert2jams', '-i', json_file, '-a', 'some_dir', '-c', corpus, '-v', version, '--flatten'
+    )
     assert ret.success
     jam = jams.load(jams_file0)
     assert jam.annotations[0].annotation_metadata.corpus == corpus
@@ -173,9 +143,9 @@ def test_convert2jams_json(script_runner, tmpdir):
     jam = jams.load(jams_file1)
     assert jam.annotations[0].annotation_metadata.corpus == corpus
     assert jam.annotations[0].annotation_metadata.version == version
-    assert jam.annotations['tempo'][0]['data'][0].value == 1.
+    assert jam.annotations['tempo'][0]['data'][0].value == 1.0
     assert pytest.approx(0.2) == jam.annotations['tempo'][0]['data'][0].confidence
-    assert jam.annotations['tempo'][0]['data'][1].value == 10.
+    assert jam.annotations['tempo'][0]['data'][1].value == 10.0
     assert pytest.approx(0.8) == jam.annotations['tempo'][0]['data'][1].confidence
 
 
@@ -192,11 +162,7 @@ def test_convert2jams_text_files(script_runner, tmpdir):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            '-i', str(tmpdir),
-                            '-a', 'some_dir',
-                            '-c', corpus,
-                            '-v', version)
+    ret = script_runner.run('convert2jams', '-i', str(tmpdir), '-a', 'some_dir', '-c', corpus, '-v', version)
     assert ret.success
     jam = jams.load(jams_file0)
     assert jam.annotations[0].annotation_metadata.corpus == corpus
@@ -208,7 +174,7 @@ def test_convert2jams_text_files(script_runner, tmpdir):
     assert jam.annotations[0].annotation_metadata.version == version
     assert jam.annotations['tempo'][0]['data'][0].value == 50.5
     assert pytest.approx(0.9) == jam.annotations['tempo'][0]['data'][0].confidence
-    assert jam.annotations['tempo'][0]['data'][1].value == 100.
+    assert jam.annotations['tempo'][0]['data'][1].value == 100.0
     assert pytest.approx(0.1) == jam.annotations['tempo'][0]['data'][1].confidence
 
 
@@ -221,13 +187,20 @@ def test_convert2jams_text_files2(script_runner, tmpdir):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            # explicitly set output dir
-                            '-d', join(str(tmpdir), 'out'),
-                            '-i', str(tmpdir),
-                            '-a', 'some_dir',
-                            '-c', corpus,
-                            '-v', version)
+    ret = script_runner.run(
+        'convert2jams',
+        # explicitly set output dir
+        '-d',
+        join(str(tmpdir), 'out'),
+        '-i',
+        str(tmpdir),
+        '-a',
+        'some_dir',
+        '-c',
+        corpus,
+        '-v',
+        version,
+    )
     assert ret.success
 
     # make sure we can load the results
@@ -242,12 +215,9 @@ def test_convert2jams_text_files_flatten(script_runner, tmpdir):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            '-i', str(tmpdir),
-                            '-a', 'some_dir',
-                            '-c', corpus,
-                            '-v', version,
-                            '--flatten')
+    ret = script_runner.run(
+        'convert2jams', '-i', str(tmpdir), '-a', 'some_dir', '-c', corpus, '-v', version, '--flatten'
+    )
 
     # flatten is not supported for text files (yet)
     assert not ret.success
@@ -263,11 +233,7 @@ def test_convert2jams_text_files_bad_format(script_runner, tmpdir):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            '-i', str(tmpdir),
-                            '-a', 'some_dir',
-                            '-c', corpus,
-                            '-v', version)
+    ret = script_runner.run('convert2jams', '-i', str(tmpdir), '-a', 'some_dir', '-c', corpus, '-v', version)
 
     assert ret.success
     # test error log message?
@@ -283,11 +249,7 @@ def test_convert2jams_text_files_with_bpm_extension(script_runner, tmpdir):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            '-i', str(tmpdir),
-                            '-a', 'some_dir',
-                            '-c', corpus,
-                            '-v', version)
+    ret = script_runner.run('convert2jams', '-i', str(tmpdir), '-a', 'some_dir', '-c', corpus, '-v', version)
 
     assert ret.success
     # make sure it exists and we can load it
@@ -304,12 +266,9 @@ def test_convert2jams_template(script_runner, tmpdir):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            '-i', csv_file_template,
-                            '-a', 'some_dir',
-                            '-c', corpus,
-                            '-v', version,
-                            '--verbose')
+    ret = script_runner.run(
+        'convert2jams', '-i', csv_file_template, '-a', 'some_dir', '-c', corpus, '-v', version, '--verbose'
+    )
     assert ret.success
 
     # use fresh jam as template
@@ -317,10 +276,7 @@ def test_convert2jams_template(script_runner, tmpdir):
     with open(csv_file_test, mode='w', encoding='utf-8') as f:
         f.write('def,10.5\n')
     test = join(str(tmpdir), 'def.jams')
-    ret = script_runner.run('convert2jams',
-                            '-i', csv_file_test,
-                            '-a', 'some_dir',
-                            '--template', template)
+    ret = script_runner.run('convert2jams', '-i', csv_file_test, '-a', 'some_dir', '--template', template)
     assert ret.success
 
     jam = jams.load(test)
@@ -340,18 +296,12 @@ def test_convert2jams_template(script_runner, tmpdir):
     with open(no_version_template, mode='w', encoding='utf-8') as f:
         f.write(template_string.replace('"version": "version",', ''))
 
-    ret = script_runner.run('convert2jams',
-                            '-i', csv_file_test,
-                            '-a', 'some_dir',
-                            '--template', no_corpus_template)
+    ret = script_runner.run('convert2jams', '-i', csv_file_test, '-a', 'some_dir', '--template', no_corpus_template)
 
     assert not ret.success
     assert 'Template annotation metadata must contain corpus name' in ret.stderr
 
-    ret = script_runner.run('convert2jams',
-                            '-i', csv_file_test,
-                            '-a', 'some_dir',
-                            '--template', no_version_template)
+    ret = script_runner.run('convert2jams', '-i', csv_file_test, '-a', 'some_dir', '--template', no_version_template)
 
     assert not ret.success
     assert 'Template annotation metadata must contain version' in ret.stderr
@@ -363,43 +313,56 @@ def test_convert2jams_bad_template(script_runner, tmpdir):
     with open(csv_file_template, mode='w', encoding='utf-8') as f:
         f.write('abc,100.5\n')
 
-    ret = script_runner.run('convert2jams',
-                            '-i', csv_file_template,
-                            '-a', 'some_dir',
-                            # use csv file as jams template, which cannot work
-                            '--template', csv_file_template)
+    ret = script_runner.run(
+        'convert2jams',
+        '-i',
+        csv_file_template,
+        '-a',
+        'some_dir',
+        # use csv file as jams template, which cannot work
+        '--template',
+        csv_file_template,
+    )
 
     assert not ret.success
     assert 'Failed to extract annotation metadata from template file' in ret.stderr
 
-    ret = script_runner.run('convert2jams',
-                            '-i', csv_file_template,
-                            '-a', 'some_dir',
-                            # use csv file as jams template, which cannot work
-                            '--template', 'does_not_exist.jams')
+    ret = script_runner.run(
+        'convert2jams',
+        '-i',
+        csv_file_template,
+        '-a',
+        'some_dir',
+        # use csv file as jams template, which cannot work
+        '--template',
+        'does_not_exist.jams',
+    )
 
     assert not ret.success
     assert 'Annotation metadata template file does not exists' in ret.stderr
 
-    ret = script_runner.run('convert2jams',
-                            '-i', csv_file_template,
-                            '-a', 'some_dir',
-                            # use csv file as jams template, which cannot work
-                            '--template', str(tmpdir))
+    ret = script_runner.run(
+        'convert2jams',
+        '-i',
+        csv_file_template,
+        '-a',
+        'some_dir',
+        # use csv file as jams template, which cannot work
+        '--template',
+        str(tmpdir),
+    )
 
     assert not ret.success
     assert 'Annotation metadata template is not a file' in ret.stderr
 
 
-def test_convert2jams_input_does_not_exist(script_runner,):
+def test_convert2jams_input_does_not_exist(
+    script_runner,
+):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            '-i', 'some_dir',
-                            '-a', 'some_audio_dir',
-                            '-c', corpus,
-                            '-v', version)
+    ret = script_runner.run('convert2jams', '-i', 'some_dir', '-a', 'some_audio_dir', '-c', corpus, '-v', version)
     assert not ret.success
     assert 'Input file/dir does not exists' in ret.stderr
 
@@ -418,12 +381,9 @@ def test_convert2jams_bibtex_file(script_runner, tmpdir):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            '-i', csv_file,
-                            '-a', 'some_dir',
-                            '-c', corpus,
-                            '-v', version,
-                            '--bibtex', bib_file)
+    ret = script_runner.run(
+        'convert2jams', '-i', csv_file, '-a', 'some_dir', '-c', corpus, '-v', version, '--bibtex', bib_file
+    )
     assert ret.success
     jam = jams.load(jams_file)
     assert jam.annotations[0].annotation_metadata.annotator['bibtex'] == bibstuff
@@ -437,17 +397,9 @@ def test_convert2jams_jam_exists(script_runner, tmpdir):
 
     corpus = 'corpus'
     version = 'version'
-    ret = script_runner.run('convert2jams',
-                            '-i', csv_file,
-                            '-a', str(tmpdir),
-                            '-c', corpus,
-                            '-v', version)
+    ret = script_runner.run('convert2jams', '-i', csv_file, '-a', str(tmpdir), '-c', corpus, '-v', version)
     assert ret.success
 
-    ret = script_runner.run('convert2jams',
-                            '-i', csv_file,
-                            '-a', str(tmpdir),
-                            '-c', corpus,
-                            '-v', version)
+    ret = script_runner.run('convert2jams', '-i', csv_file, '-a', str(tmpdir), '-c', corpus, '-v', version)
     assert not ret.success
     assert 'JAMS file already exists' in ret.stderr

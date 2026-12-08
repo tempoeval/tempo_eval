@@ -6,8 +6,7 @@ from os.path import join, basename, dirname, exists
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, timestamps_to_bpm, create_tempo_annotation, \
-    get_bibtex_entry
+from tempo_eval.parser.util import create_jam, timestamps_to_bpm, create_tempo_annotation, get_bibtex_entry
 from tempo_eval.evaluation import get_references_path
 
 GTZAN = 'GTZAN'
@@ -25,7 +24,7 @@ def parse_marchand2015():
     smkdirs(output_dir)
     input_annotation_dir = get_references_path('gtzan', 'marchand2015')
 
-    for (dirpath, _, filenames) in walk(input_annotation_dir):
+    for dirpath, _, filenames in walk(input_annotation_dir):
         for filename in [f for f in filenames if f.endswith('.jams')]:
             jams_file = join(output_dir, filename.replace('.wav', ''))
             jam = jams.load(join(dirpath, filename))
@@ -113,8 +112,8 @@ def _create_percical2014_tempo_annotation(bpm):
         version='2.0',
         curator=jams.Curator(name='Graham Percival', email='graham@percival-music.ca'),
         data_source='',
-        annotator={'bibtex': get_bibtex_entry('Percival2014'),
-                   'ref_url': 'http://www.marsyas.info/tempo/'})
+        annotator={'bibtex': get_bibtex_entry('Percival2014'), 'ref_url': 'http://www.marsyas.info/tempo/'},
+    )
     return tempo
 
 
@@ -125,8 +124,8 @@ def _create_tzanetakis2013_tempo_annotation(bpm):
         version='1.0',
         curator=jams.Curator(name='George Tzanetakis', email='gtzan@cs.uvic.ca'),
         data_source='',
-        annotator={'bibtex': get_bibtex_entry('Tzanetakis2013'),
-                   'ref_url': 'http://www.marsyas.info/tempo/'})
+        annotator={'bibtex': get_bibtex_entry('Tzanetakis2013'), 'ref_url': 'http://www.marsyas.info/tempo/'},
+    )
     return tempo
 
 
@@ -137,8 +136,8 @@ def _create_tzanetakis2013_genre_annotation(genre):
         version='1.0',
         curator=jams.Curator(name='George Tzanetakis', email='gtzan@cs.uvic.ca'),
         data_source='',
-        annotator={'bibtex': get_bibtex_entry('Tzanetakis2002'),
-                   'ref_url': 'http://www.marsyas.info/tempo/'})
+        annotator={'bibtex': get_bibtex_entry('Tzanetakis2002'), 'ref_url': 'http://www.marsyas.info/tempo/'},
+    )
     tag.append(time=0.0, value=genre, duration='nan', confidence=1.0)
     return tag
 
@@ -152,8 +151,11 @@ def _create_marchand2015_median_beat_tempo_annotation(bpm):
         data_source='manual annotation',
         annotation_tools='derived from beat annotations',
         annotation_rules='median of inter beat intervals (IBI)',
-        annotator={'bibtex': get_bibtex_entry('Marchand2015'),
-                   'ref_url': 'https://hal.archives-ouvertes.fr/hal-01252603/document'})
+        annotator={
+            'bibtex': get_bibtex_entry('Marchand2015'),
+            'ref_url': 'https://hal.archives-ouvertes.fr/hal-01252603/document',
+        },
+    )
     return tempo
 
 
@@ -166,8 +168,11 @@ def _create_marchand2015_median_cor_beat_tempo_annotation(bpm):
         data_source='manual annotation',
         annotation_tools='derived from beat annotations',
         annotation_rules='median of inter corresponding beat intervals (ICBI)',
-        annotator={'bibtex': get_bibtex_entry('Marchand2015'),
-                   'ref_url': 'https://hal.archives-ouvertes.fr/hal-01252603/document'})
+        annotator={
+            'bibtex': get_bibtex_entry('Marchand2015'),
+            'ref_url': 'https://hal.archives-ouvertes.fr/hal-01252603/document',
+        },
+    )
     return tempo
 
 

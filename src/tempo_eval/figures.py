@@ -1,6 +1,7 @@
 """
 Support for figure generation using Pygal and MatPlotLib.
 """
+
 import logging
 from math import isfinite
 from os.path import splitext
@@ -33,11 +34,13 @@ PYGAL_STYLE = Style(
 mpl.rcParams['axes.prop_cycle'] = mpl.cycler(color=Style.colors)
 
 
-def render_horizontal_bar_chart(file_names: Iterable[str],
-                                values_df: pd.DataFrame,
-                                stdev_df: pd.DataFrame = None,
-                                caption: str = None,
-                                x_axis_label: str = None) -> None:
+def render_horizontal_bar_chart(
+    file_names: Iterable[str],
+    values_df: pd.DataFrame,
+    stdev_df: pd.DataFrame = None,
+    caption: str = None,
+    x_axis_label: str = None,
+) -> None:
     """
     Render a horizontal bar chart using the data provided
     in the ``values_df`` dataframe.
@@ -55,19 +58,23 @@ def render_horizontal_bar_chart(file_names: Iterable[str],
 
     svgs, others = _split_file_names(file_names)
     if svgs:
-        _render_horizontal_bar_chart_pygal(svgs, values_df, stdev_df=stdev_df,
-                                           caption=caption, x_axis_label=x_axis_label)
+        _render_horizontal_bar_chart_pygal(
+            svgs, values_df, stdev_df=stdev_df, caption=caption, x_axis_label=x_axis_label
+        )
 
     if others:
-        _render_horizontal_bar_chart_matplotlib(others, values_df, stdev_df=stdev_df,
-                                                caption=caption, x_axis_label=x_axis_label)
+        _render_horizontal_bar_chart_matplotlib(
+            others, values_df, stdev_df=stdev_df, caption=caption, x_axis_label=x_axis_label
+        )
 
 
-def render_line_graph(file_names: Iterable[str],
-                      values_df: pd.DataFrame,
-                      confidence_interval: bool = False,
-                      caption: str = None,
-                      y_axis_label: str = None) -> None:
+def render_line_graph(
+    file_names: Iterable[str],
+    values_df: pd.DataFrame,
+    confidence_interval: bool = False,
+    caption: str = None,
+    y_axis_label: str = None,
+) -> None:
     """
     Render a line graph using the data provided in the
     ``values_df`` dataframe.
@@ -94,10 +101,9 @@ def render_line_graph(file_names: Iterable[str],
             _render_line_graph_matplotlib(others, values_df, caption=caption, y_axis_label=y_axis_label)
 
 
-def render_scatter_plot(file_names: Iterable[str],
-                        values_df: pd.DataFrame,
-                        caption: str = None,
-                        y_axis_label: str = None) -> None:
+def render_scatter_plot(
+    file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, y_axis_label: str = None
+) -> None:
     """
     Render a scatter plot the data provided in the
     ``values_df`` dataframe.
@@ -114,10 +120,9 @@ def render_scatter_plot(file_names: Iterable[str],
     _render_scatter_plot_matplotlib(file_names, values_df, caption=caption, y_axis_label=y_axis_label)
 
 
-def render_violin_plot(file_names: Iterable[str],
-                       values_df: pd.DataFrame,
-                       caption: str = None,
-                       axis_label: str = None) -> None:
+def render_violin_plot(
+    file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, axis_label: str = None
+) -> None:
     """
     Render a violin plot using the data provided in the
     ``values_df`` dataframe.
@@ -134,10 +139,9 @@ def render_violin_plot(file_names: Iterable[str],
     _render_violin_plot_matplotlib(file_names, values_df, caption=caption, axis_label=axis_label)
 
 
-def render_tag_violin_plot(file_names: Iterable[str],
-                           values_df: Dict[str, pd.DataFrame],
-                           caption: str = None,
-                           axis_label: str = None) -> None:
+def render_tag_violin_plot(
+    file_names: Iterable[str], values_df: Dict[str, pd.DataFrame], caption: str = None, axis_label: str = None
+) -> None:
     """
     Render tag violin plots using the data provided in the
     ``values_df`` dataframe dict.
@@ -154,19 +158,21 @@ def render_tag_violin_plot(file_names: Iterable[str],
     _render_tag_violin_plot_matplotlib(file_names, values_df, caption=caption, axis_label=axis_label)
 
 
-def _render_horizontal_bar_chart_pygal(file_names: Iterable[str],
-                                       values_df: pd.DataFrame,
-                                       stdev_df: pd.DataFrame = None,
-                                       caption: str = None,
-                                       x_axis_label: str = None) -> None:
+def _render_horizontal_bar_chart_pygal(
+    file_names: Iterable[str],
+    values_df: pd.DataFrame,
+    stdev_df: pd.DataFrame = None,
+    caption: str = None,
+    x_axis_label: str = None,
+) -> None:
 
     convert = lambda d: d
     chart_range = _find_appropriate_chart_range(values_df)
-    formatter = lambda x: "%.2f" % x
+    formatter = lambda x: '%.2f' % x
     if x_axis_label is not None and '%' in x_axis_label:
-        convert = lambda d: d * 100.
+        convert = lambda d: d * 100.0
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
-        formatter = lambda x: "%.1f" % x
+        formatter = lambda x: '%.1f' % x
 
     bar_chart = pygal.HorizontalBar(range=chart_range)
     try:
@@ -204,16 +210,18 @@ def _render_horizontal_bar_chart_pygal(file_names: Iterable[str],
         bar_chart.render_to_file(f)
 
 
-def _render_horizontal_bar_chart_matplotlib(file_names: Iterable[str],
-                                            values_df: pd.DataFrame,
-                                            stdev_df: pd.DataFrame = None,
-                                            caption: str = None,
-                                            x_axis_label: str = None) -> None:
+def _render_horizontal_bar_chart_matplotlib(
+    file_names: Iterable[str],
+    values_df: pd.DataFrame,
+    stdev_df: pd.DataFrame = None,
+    caption: str = None,
+    x_axis_label: str = None,
+) -> None:
 
     convert = lambda d: d
     chart_range = _find_appropriate_chart_range(values_df)
     if x_axis_label is not None and '%' in x_axis_label:
-        convert = lambda d: d * 100.
+        convert = lambda d: d * 100.0
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
     df_length = len(values_df)
 
@@ -255,10 +263,9 @@ def _render_horizontal_bar_chart_matplotlib(file_names: Iterable[str],
     _save_matplotlib(fig, file_names)
 
 
-def _render_line_graph_pygal(file_names: Iterable[str],
-                             values_df: pd.DataFrame,
-                             caption: str = None,
-                             y_axis_label: str = None) -> None:
+def _render_line_graph_pygal(
+    file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, y_axis_label: str = None
+) -> None:
 
     # Pygal apparently does not like NaNs so much.
     # We deal with them by dropping all rows containing them.
@@ -266,22 +273,21 @@ def _render_line_graph_pygal(file_names: Iterable[str],
 
     y_convert = lambda d: d
     chart_range = _find_appropriate_chart_range(values_df_na_dropped)
-    formatter = lambda x: "%.4f" % x
+    formatter = lambda x: '%.4f' % x
     if y_axis_label and '%' in y_axis_label:
-        y_convert = lambda d: d * 100.
+        y_convert = lambda d: d * 100.0
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
-        formatter = lambda x: "%.1f" % x
+        formatter = lambda x: '%.1f' % x
     x_convert = lambda d: str(d)
     if '%' in values_df.index.name:
-        x_convert = lambda d: str(round(d * 100., 4))
+        x_convert = lambda d: str(round(d * 100.0, 4))
 
     # make space for legend (based on heuristic)
     height = 600
     if len(values_df_na_dropped.columns) > 8:
-        height = height + (len(values_df_na_dropped.columns)-8) * 12
+        height = height + (len(values_df_na_dropped.columns) - 8) * 12
 
-    line_chart = pygal.Line(show_only_major_dots=True, range=chart_range,
-                            legend_at_bottom=True, height=height)
+    line_chart = pygal.Line(show_only_major_dots=True, range=chart_range, legend_at_bottom=True, height=height)
     line_chart.truncate_legend = -1
 
     # make space for legend (based on heuristic)
@@ -310,21 +316,20 @@ def _render_line_graph_pygal(file_names: Iterable[str],
         line_chart.render_to_file(f)
 
 
-def _render_scatter_plot_pygal(file_names: Iterable[str],
-                               values_df: pd.DataFrame,
-                               caption: str = None,
-                               y_axis_label: str = None) -> None:
+def _render_scatter_plot_pygal(
+    file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, y_axis_label: str = None
+) -> None:
 
     y_convert = lambda d: d
     chart_range = _find_appropriate_chart_range(values_df)
-    formatter = lambda x: "%.2f" % x
+    formatter = lambda x: '%.2f' % x
     if y_axis_label and '%' in y_axis_label:
-        y_convert = lambda d: d * 100.
+        y_convert = lambda d: d * 100.0
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
-        formatter = lambda x: "%.1f" % x
+        formatter = lambda x: '%.1f' % x
     x_convert = lambda d: d
     if '%' in values_df.index.name:
-        x_convert = lambda d: round(d * 100.)
+        x_convert = lambda d: round(d * 100.0)
 
     scatter_plot = pygal.XY(range=chart_range, legend_at_bottom=True, stroke=False, dots_size=2)
     scatter_plot.truncate_legend = -1
@@ -344,32 +349,33 @@ def _render_scatter_plot_pygal(file_names: Iterable[str],
     scatter_plot.value_formatter = formatter
 
     for column in values_df.columns:
-        pairs = [(x_convert(x), y)
-                 for x, y in zip(values_df.index, map(y_convert, values_df[column].values))
-                 if isfinite(y) and isfinite(x)]
+        pairs = [
+            (x_convert(x), y)
+            for x, y in zip(values_df.index, map(y_convert, values_df[column].values))
+            if isfinite(y) and isfinite(x)
+        ]
         scatter_plot.add(column, pairs)
 
     for f in file_names:
         scatter_plot.render_to_file(f)
 
 
-def _render_box_plot_pygal(file_names: Iterable[str],
-                           values_df: pd.DataFrame,
-                           caption: str = None,
-                           y_axis_label: str = None) -> None:
+def _render_box_plot_pygal(
+    file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, y_axis_label: str = None
+) -> None:
 
     y_convert = lambda d: d
     chart_range = _find_appropriate_chart_range(values_df)
-    formatter = lambda x: "%.2f" % x
+    formatter = lambda x: '%.2f' % x
     if y_axis_label and '%' in y_axis_label:
-        y_convert = lambda d: d * 100.
+        y_convert = lambda d: d * 100.0
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
-        formatter = lambda x: "%.1f" % x
+        formatter = lambda x: '%.1f' % x
     # x_convert = lambda d: d
     # if '%' in values_df.index.name:
     #     x_convert = lambda d: round(d * 100.)
 
-    box_plot = pygal.Box(range=chart_range, legend_at_bottom=True, mode="stdev")
+    box_plot = pygal.Box(range=chart_range, legend_at_bottom=True, mode='stdev')
     box_plot.truncate_legend = -1
     box_plot.margin_bottom = 50 + (len(values_df.columns) // 2) * 5  # make space for legend (based on heuristic)
     box_plot.legend_at_bottom_columns = 2
@@ -394,19 +400,18 @@ def _render_box_plot_pygal(file_names: Iterable[str],
         box_plot.render_to_file(f)
 
 
-def _render_line_graph_matplotlib(file_names: Iterable[str],
-                                  values_df: pd.DataFrame,
-                                  caption: str = None,
-                                  y_axis_label: str = None) -> None:
+def _render_line_graph_matplotlib(
+    file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, y_axis_label: str = None
+) -> None:
     y_convert = lambda d: d
     chart_range = _find_appropriate_chart_range(values_df)
     if y_axis_label and '%' in y_axis_label:
-        y_convert = lambda d: d * 100.
+        y_convert = lambda d: d * 100.0
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
 
     x_convert = lambda d: d
     if '%' in values_df.index.name:
-        x_convert = lambda d: d * 100.
+        x_convert = lambda d: d * 100.0
 
     fig = plt.figure()
     if caption:
@@ -427,10 +432,9 @@ def _render_line_graph_matplotlib(file_names: Iterable[str],
     _save_matplotlib(fig, file_names)
 
 
-def _render_scatter_plot_matplotlib(file_names: Iterable[str],
-                                    values_df: pd.DataFrame,
-                                    caption: str = None,
-                                    y_axis_label: str = None) -> None:
+def _render_scatter_plot_matplotlib(
+    file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, y_axis_label: str = None
+) -> None:
     # y_convert = lambda d: d
     chart_range = _find_appropriate_chart_range(values_df)
     if y_axis_label and '%' in y_axis_label:
@@ -455,9 +459,9 @@ def _render_scatter_plot_matplotlib(file_names: Iterable[str],
     # ax.xaxis.set_major_formatter(formatter)
     # ax.xaxis.set_minor_formatter(formatter)
     for column in values_df.columns:
-        Xy = np.array([[v, d]
-                       for v, d in zip(values_df.index.values, values_df[column].values)
-                       if isfinite(d) and isfinite(v)])
+        Xy = np.array(
+            [[v, d] for v, d in zip(values_df.index.values, values_df[column].values) if isfinite(d) and isfinite(v)]
+        )
 
         X = Xy[:, 0]
         y = Xy[:, 1]
@@ -478,14 +482,13 @@ def _render_scatter_plot_matplotlib(file_names: Iterable[str],
     _save_matplotlib(fig, file_names)
 
 
-def _render_scatter_plot_matplotlib(file_names: Iterable[str],
-                                    values_df: pd.DataFrame,
-                                    caption: str = None,
-                                    y_axis_label: str = None) -> None:
-    factor = 1.
+def _render_scatter_plot_matplotlib(
+    file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, y_axis_label: str = None
+) -> None:
+    factor = 1.0
     chart_range = _find_appropriate_chart_range(values_df)
     if y_axis_label and '%' in y_axis_label:
-        factor = 100.
+        factor = 100.0
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
 
     fig = plt.figure()
@@ -500,9 +503,13 @@ def _render_scatter_plot_matplotlib(file_names: Iterable[str],
     ax.grid(visible=True, which='minor', linestyle='--')
     ax.set_ylim(chart_range[0], chart_range[1])
     for column in values_df.columns:
-        Xy = np.array([[v, d * factor]
-                       for v, d in zip(values_df.index.values, values_df[column].values)
-                       if isfinite(d) and isfinite(v)])
+        Xy = np.array(
+            [
+                [v, d * factor]
+                for v, d in zip(values_df.index.values, values_df[column].values)
+                if isfinite(d) and isfinite(v)
+            ]
+        )
         X = Xy[:, 0]
         y = Xy[:, 1]
         ax.scatter(X, y, s=2, label=column)
@@ -512,14 +519,13 @@ def _render_scatter_plot_matplotlib(file_names: Iterable[str],
     _save_matplotlib(fig, file_names)
 
 
-def _render_linear_gam_plot_matplotlib(file_names: Iterable[str],
-                                       values_df: pd.DataFrame,
-                                       caption: str = None,
-                                       y_axis_label: str = None) -> None:
-    factor = 1.
+def _render_linear_gam_plot_matplotlib(
+    file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, y_axis_label: str = None
+) -> None:
+    factor = 1.0
     chart_range = _find_appropriate_chart_range(values_df)
     if y_axis_label and '%' in y_axis_label:
-        factor = 100.
+        factor = 100.0
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
 
     axes_num = len(values_df.columns) // 3
@@ -528,10 +534,7 @@ def _render_linear_gam_plot_matplotlib(file_names: Iterable[str],
     # add a big axes, hide frame
     fig.add_subplot(111, frameon=False)
     # hide tick and tick label of the big axes
-    plt.tick_params(labelcolor='none',
-                    top=False, bottom=False,
-                    left=False, right=False,
-                    which='both')
+    plt.tick_params(labelcolor='none', top=False, bottom=False, left=False, right=False, which='both')
     plt.xticks([])
     plt.yticks([])
     plt.grid(False)
@@ -540,15 +543,14 @@ def _render_linear_gam_plot_matplotlib(file_names: Iterable[str],
     if caption:
         fig.canvas.manager.set_window_title(caption)
     fig.set_size_inches(7, 2 + len(values_df.columns) * 0.23)
-    fig.text(0.98, 0.5, y_axis_label, ha='right',
-             va='center', rotation='vertical')
+    fig.text(0.98, 0.5, y_axis_label, ha='right', va='center', rotation='vertical')
 
     for i, ax in enumerate(axes[:, 0]):
-        column = values_df.columns[i*3]
-        column_lower_conf = values_df.columns[i*3+1]
-        column_upper_conf = values_df.columns[i*3+2]
+        column = values_df.columns[i * 3]
+        column_lower_conf = values_df.columns[i * 3 + 1]
+        column_upper_conf = values_df.columns[i * 3 + 2]
 
-        if (i+1)*3 >= len(values_df.columns):
+        if (i + 1) * 3 >= len(values_df.columns):
             ax.set_xlabel(values_df.index.name)
 
         ax.set_ylabel(column, rotation='horizontal', ha='right')
@@ -556,25 +558,24 @@ def _render_linear_gam_plot_matplotlib(file_names: Iterable[str],
         ax.grid(visible=True, which='minor', linestyle='--')
         ax.set_ylim(chart_range[0], chart_range[1])
 
-        ax.fill_between(values_df.index.values,
-                        values_df[column_lower_conf].values * factor,
-                        values_df[column_upper_conf].values * factor,
-                        color='lightgrey')
-        ax.plot(values_df.index.values,
-                values_df[column].values * factor,
-                color='r')
+        ax.fill_between(
+            values_df.index.values,
+            values_df[column_lower_conf].values * factor,
+            values_df[column_upper_conf].values * factor,
+            color='lightgrey',
+        )
+        ax.plot(values_df.index.values, values_df[column].values * factor, color='r')
 
     _save_matplotlib(fig, file_names)
 
 
-def _render_violin_plot_matplotlib(file_names: Iterable[str],
-                                   values_df: pd.DataFrame,
-                                   caption: str = None,
-                                   axis_label: str = None) -> None:
+def _render_violin_plot_matplotlib(
+    file_names: Iterable[str], values_df: pd.DataFrame, caption: str = None, axis_label: str = None
+) -> None:
     convert = lambda d: d
     chart_range = _find_appropriate_chart_range(values_df)
     if axis_label and '%' in axis_label:
-        convert = lambda d: d * 100.
+        convert = lambda d: d * 100.0
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
 
     fig = plt.figure()
@@ -595,8 +596,10 @@ def _render_violin_plot_matplotlib(file_names: Iterable[str],
         if sample:
             data.append(sample)
         else:
-            logging.warning('Violin plot: Dataset without finite values: {}. Using single zero distribution.'.format(column))
-            data.append([0.])
+            logging.warning(
+                'Violin plot: Dataset without finite values: {}. Using single zero distribution.'.format(column)
+            )
+            data.append([0.0])
     # ax.boxplot(data, showmeans=True, meanline=True)
     parts = ax.violinplot(data, showmeans=True, showextrema=False, vert=False)
 
@@ -610,10 +613,9 @@ def _render_violin_plot_matplotlib(file_names: Iterable[str],
     _save_matplotlib(fig, file_names)
 
 
-def _render_tag_violin_plot_matplotlib(file_names: Iterable[str],
-                                       values_df: Dict[str, pd.DataFrame],
-                                       caption: str = None,
-                                       axis_label: str = None) -> None:
+def _render_tag_violin_plot_matplotlib(
+    file_names: Iterable[str], values_df: Dict[str, pd.DataFrame], caption: str = None, axis_label: str = None
+) -> None:
     tags = list(values_df.keys())
     tags.sort()
     one_df = values_df[tags[0]]
@@ -625,7 +627,7 @@ def _render_tag_violin_plot_matplotlib(file_names: Iterable[str],
         chart_range = min(chart_range[0], lo), max(chart_range[1], hi)
 
     if axis_label and '%' in axis_label:
-        convert = lambda d: d * 100.
+        convert = lambda d: d * 100.0
         chart_range = (chart_range[0] * 100.0, chart_range[1] * 100.0)
 
     fig = plt.figure()
@@ -641,8 +643,8 @@ def _render_tag_violin_plot_matplotlib(file_names: Iterable[str],
     ax.set_xlim(chart_range[0], chart_range[1])
 
     # our own fake grid
-    for i in range(len(tags)+1):
-        ax.axhline(i+0.5, color='lightgray', lw=0.5)
+    for i in range(len(tags) + 1):
+        ax.axhline(i + 0.5, color='lightgray', lw=0.5)
 
     data = []
     positions = []
@@ -664,20 +666,18 @@ def _render_tag_violin_plot_matplotlib(file_names: Iterable[str],
             if sample:
                 data.append(sample)
             else:
-                logging.warning(f'Violin plot: Dataset without finite values: {column}. '
-                                f'Using single zero distribution.')
-                data.append([0.])
+                logging.warning(
+                    f'Violin plot: Dataset without finite values: {column}. Using single zero distribution.'
+                )
+                data.append([0.0])
             positions.append(pos)
             pos += 1
         pos += 2
     # ax.boxplot(data, showmeans=True, meanline=True)
-    slots = (len(one_df.columns) + 2.)
-    width = 1. / slots
+    slots = len(one_df.columns) + 2.0
+    width = 1.0 / slots
     positions = np.flip(np.array(positions) / slots + 0.5 + width)
-    parts = ax.violinplot(data, positions=positions,
-                          widths=width,
-                          showmeans=True,
-                          showextrema=False, vert=False)
+    parts = ax.violinplot(data, positions=positions, widths=width, showmeans=True, showextrema=False, vert=False)
 
     # customize colors per algorithm
     parts['cmeans'].set_color('black')
@@ -685,8 +685,7 @@ def _render_tag_violin_plot_matplotlib(file_names: Iterable[str],
         pc.set_facecolor(colors[i])
         pc.set_alpha(0.75)
 
-    lgd = ax.legend(patches, legend_labels, loc='upper center',
-                    bbox_to_anchor=(0.5, -0.1), ncol=2, frameon=False)
+    lgd = ax.legend(patches, legend_labels, loc='upper center', bbox_to_anchor=(0.5, -0.1), ncol=2, frameon=False)
     plt.yticks(list(range(1, len(tags) + 1)), list(reversed(tags)))
     _save_matplotlib(fig, file_names, bbox_extra_artists=(lgd,))
 
@@ -702,13 +701,13 @@ def _find_appropriate_chart_range(df: pd.DataFrame) -> Tuple[float, float]:
     :return: appropriate value range
     """
     if df.dropna().size == 0:
-        return 0., 1.
+        return 0.0, 1.0
 
-    v = [1., 2., 3., 5.]
+    v = [1.0, 2.0, 3.0, 5.0]
 
     min_value = df.dropna().values.min()
-    lo = 0.
-    if min_value < 0.:
+    lo = 0.0
+    if min_value < 0.0:
         f = -100000
         searching_lo = True
         while searching_lo:
@@ -720,8 +719,8 @@ def _find_appropriate_chart_range(df: pd.DataFrame) -> Tuple[float, float]:
             f /= 10
 
     max_value = df.dropna().values.max()
-    hi = 0.
-    if max_value > 0.:
+    hi = 0.0
+    if max_value > 0.0:
         f = 100000
         searching_hi = True
         while searching_hi:
@@ -748,9 +747,7 @@ def _save_matplotlib(fig, file_names: Iterable[str], bbox_extra_artists=None) ->
         dpi = None
         if f.lower().endswith('.png'):
             dpi = PNG_DPI
-        fig.savefig(f, dpi=dpi,
-                    bbox_extra_artists=bbox_extra_artists,
-                    bbox_inches='tight')
+        fig.savefig(f, dpi=dpi, bbox_extra_artists=bbox_extra_artists, bbox_inches='tight')
 
     plt.close()
 

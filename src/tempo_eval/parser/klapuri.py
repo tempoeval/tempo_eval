@@ -9,8 +9,15 @@ import pandas as pd
 from jams.util import smkdirs
 from scipy.io import loadmat
 
-from tempo_eval.parser.util import create_jam, timestamps_to_bpm, create_tempo_annotation, \
-    get_bibtex_entry, create_tag_open_annotation, create_beat_annotation, inter_timestamp_intervals
+from tempo_eval.parser.util import (
+    create_jam,
+    timestamps_to_bpm,
+    create_tempo_annotation,
+    get_bibtex_entry,
+    create_tag_open_annotation,
+    create_beat_annotation,
+    inter_timestamp_intervals,
+)
 from tempo_eval.evaluation import get_references_path
 
 KLAPURI = 'klapuri'
@@ -137,7 +144,7 @@ def derive_beats(beats, measures, beats_per_measure):
     beat_dict = []
     beat_position = -1
     measure_number = 0
-    tolerance = median(inter_timestamp_intervals(beats)) / 5.
+    tolerance = median(inter_timestamp_intervals(beats)) / 5.0
     for tactus in beats:
         if len(measures) > measure_number and (measures[measure_number] - tolerance) < tactus:
             beat_position = 1
@@ -145,7 +152,7 @@ def derive_beats(beats, measures, beats_per_measure):
         if beat_position > beats_per_measure > 1:
             confidence = 0.5
         else:
-            confidence = 1.
+            confidence = 1.0
         beat_dict.append({'timestamp': tactus, 'position': beat_position, 'confidence': confidence})
         if beat_position > 0:
             beat_position += 1
@@ -171,7 +178,8 @@ def _create_klapuri2006_tempo_annotation(bpm, license):
         data_source='manual annotation',
         annotation_tools='derived from beat annotations',
         annotation_rules='median of inter beat intervals',
-        annotator={'bibtex': get_bibtex_entry('Klapuri2006')})
+        annotator={'bibtex': get_bibtex_entry('Klapuri2006')},
+    )
     return tempo
 
 
@@ -182,7 +190,8 @@ def _create_klapuri2006_tag_open_annotation(tags, license):
         version='1.0',
         curator=jams.Curator(name='Anssi Klapuri', email='anssi@yousician.com'),
         data_source='manual annotation',
-        annotator={'bibtex': get_bibtex_entry('Klapuri2006')})
+        annotator={'bibtex': get_bibtex_entry('Klapuri2006')},
+    )
     return tag
 
 
@@ -194,8 +203,9 @@ def _create_klapuri2006_beat_annotation(beats, license):
         curator=jams.Curator(name='Anssi Klapuri', email='anssi@yousician.com'),
         data_source='manual annotation',
         annotation_rules='Beat positions automatically derived from measure timestamps. '
-                         'Confidence refers to beat value, not timestamp.',
-        annotator={'bibtex': get_bibtex_entry('Klapuri2006')})
+        'Confidence refers to beat value, not timestamp.',
+        annotator={'bibtex': get_bibtex_entry('Klapuri2006')},
+    )
     return beat
 
 

@@ -21,7 +21,7 @@ def parse_knees2015():
     smkdirs(output_dir)
     input_annotation_dir = get_references_path('giantsteps_tempo', 'knees2015')
 
-    for (dirpath, _, filenames) in walk(input_annotation_dir):
+    for dirpath, _, filenames in walk(input_annotation_dir):
         for filename in [f for f in filenames if f.endswith('.jams')]:
             jams_file = join(output_dir, filename)
             jam = jams.load(join(dirpath, filename))
@@ -61,8 +61,11 @@ def _create_schreiber2017_tempo_annotation(bpm1, bpm2, salience1):
         curator=jams.Curator(name='Hendrik Schreiber', email='hs@tagtraum.com'),
         data_source='crowdsource',
         annotation_tools='crowdsourced, web-based experiment',
-        annotator={'bibtex': get_bibtex_entry('Schreiber2018b'),
-                   'ref_url': 'http://www.tagtraum.com/tempo_estimation.html'})
+        annotator={
+            'bibtex': get_bibtex_entry('Schreiber2018b'),
+            'ref_url': 'http://www.tagtraum.com/tempo_estimation.html',
+        },
+    )
     return tempo
 
 

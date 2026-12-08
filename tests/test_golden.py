@@ -5,6 +5,7 @@ produced by the legacy (published) code base. See docs/dev/modernization-plan.md
 Goldens: ``tests/golden/`` (CI subset of tools/golden/generate.py output, md/csv/json only).
 Set ``TEMPO_EVAL_GOLDEN_KEEP=<dir>`` to keep the candidate output for inspection.
 """
+
 import os
 import subprocess
 import sys
@@ -48,10 +49,10 @@ def _candidate_root(tmp_path_factory) -> Path:
 
 
 def _run_worker(args: list[str]) -> None:
-    env = dict(os.environ, MPLBACKEND='Agg', PYTHONHASHSEED='0', OMP_NUM_THREADS='1',
-               OPENBLAS_NUM_THREADS='1')
-    proc = subprocess.run([sys.executable, str(TOOLS / 'generate.py'), '--worker', *args],
-                          env=env, capture_output=True, text=True)
+    env = dict(os.environ, MPLBACKEND='Agg', PYTHONHASHSEED='0', OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
+    proc = subprocess.run(
+        [sys.executable, str(TOOLS / 'generate.py'), '--worker', *args], env=env, capture_output=True, text=True
+    )
     assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:]
 
 
