@@ -1,0 +1,127 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "tempo_eval"
+dynamic = ["version"]
+description = "Python tempo estimation algorithm evaluation"
+readme = "README.md"
+license = "ISC"
+license-files = ["LICENSE.md"]
+authors = [{ name = "Tempo Eval", email = "tempo.eval@gmail.com" }]
+keywords = ["audio", "music", "sound", "tempo", "evaluation"]
+requires-python = ">=3.13"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Topic :: Multimedia :: Sound/Audio :: Analysis",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+]
+dependencies = [
+    "audioread>=3.0",
+    "jams>=0.3.5",
+    "jinja2>=3.1",          # pandas.DataFrame.to_latex
+    "markdown>=3.7",
+    "matplotlib>=3.9",
+    "numpy>=2.1",
+    "pandas>=2.2",
+    "pybtex>=0.24",
+    "pygal>=3.0",
+    "scipy>=1.14",
+    "statsmodels>=0.14.4",
+]
+
+[project.optional-dependencies]
+# Reference implementation of the GAMs (see tempo_eval.gam, TEMPO_EVAL_GAM_BACKEND=pygam)
+pygam = ["pygam>=0.10"]
+
+[project.urls]
+Homepage = "https://github.com/tempoeval/tempo_eval"
+Documentation = "https://tempoeval.github.io/tempo_eval/"
+Reports = "https://tempoeval.github.io/tempo_eval_report/"
+
+[project.scripts]
+tempo_eval = "tempo_eval.commands:tempo_eval_command"
+convert2jams = "tempo_eval.commands:convert2jams_command"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "pytest-xdist>=3.6",
+    "pytest-console-scripts>=1.4",
+    "ruff>=0.8",
+    "pygam>=0.10",  # reference for tests/test_gam.py
+]
+docs = [
+    "sphinx>=8.1",
+    "sphinx-rtd-theme>=3.0",
+    "sphinx-autodoc-typehints>=2.5",
+    "myst-parser>=4.0",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+# pygam 0.12 caps scipy < 1.17 (and scipy 1.16 has no wheels for Python 3.15). pygam is only
+# used as test reference for tempo_eval.gam, so we lift the cap.
+override-dependencies = ["scipy>=1.14"]
+
+[tool.hatch.version]
+path = "src/tempo_eval/version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tempo_eval"]
+
+[tool.hatch.build.targets.sdist]
+# the built-in annotations (2.8 GB) are not distributed with the package
+exclude = [
+    "/annotations",
+    "/out",
+    "/.golden",
+    "/.idea",
+    "/docs/_build",
+    "/docs/generated",
+    "/docs/generated_functions",
+    "/tests/golden.tar.xz",
+    "/tools/golden/fixtures",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "golden: compares generated reports with characterization goldens (slow)",
+]
+
+[tool.coverage.run]
+source = ["tempo_eval"]
+omit = ["*/tempo_eval/parser/*"]
+
+[tool.ruff]
+line-length = 119
+target-version = "py313"
+extend-exclude = ["docs/generated", "docs/generated_functions", "tools/legacy"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "UP", "I"]
+ignore = [
+    "E731",  # lambda assignments are fine
+    "F402",  # loop variables named "annotations" vs. `from __future__ import annotations`
+    "UP031",  # printf-style formatting of figure labels
+    "B905",  # zip() strictness: historic code relies on truncation in places
+]
+
+[tool.ruff.lint.per-file-ignores]
+"src/tempo_eval/__init__.py" = ["F401"]  # public re-exports
+# runs in the legacy (Python 3.9) environment, too
+"tools/golden/generate.py" = ["UP", "B905"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["tempo_eval"]
+
+[tool.ruff.format]
+quote-style = "single"

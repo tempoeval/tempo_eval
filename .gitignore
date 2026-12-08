@@ -73,7 +73,6 @@ target/
 .ipynb_checkpoints
 
 # pyenv
-.python-version
 
 # celery beat schedule file
 celerybeat-schedule
@@ -171,3 +170,7 @@ fabric.properties
 .idea/caches/build_file_checksums.ser
 
 .DS_Store
+# golden outputs (generated, large)
+/.golden/
+/docs/generated/
+/docs/generated_functions/

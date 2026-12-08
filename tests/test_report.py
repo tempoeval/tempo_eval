@@ -1,11 +1,12 @@
 import logging
 import os
-from os.path import join, exists, dirname, basename
+from os import listdir
+from os.path import basename, dirname, exists, join
 
 import jams
 import pytest
 
-from tempo_eval.report import print_corpus_report, print_report, Size
+from tempo_eval.report import Size, print_corpus_report, print_report
 
 
 def test_print_report_basic(tmpdir):
@@ -98,25 +99,23 @@ def test_print_report_basic(tmpdir):
             '{corpus}_estimates_{corpus}_1.0_distribution_oe2',
             '{corpus}_estimates_basic_stats',
             '{corpus}_reference_basic_stats',
-        ]
+        ],
     }
     for size in Size:
         if size == Size.XL:
             logging.warning('XL output is not tested')
             continue
 
-        out_dir = join(dir, 'out_{}'.format(size.name))
+        out_dir = join(dir, f'out_{size.name}')
 
-        report = print_report(output_dir=out_dir,
-                              estimates_dir=est_dir,
-                              references_dir=ref_dir,
-                              validate=False,
-                              size=size)
+        report = print_report(
+            output_dir=out_dir, estimates_dir=est_dir, references_dir=ref_dir, validate=False, size=size
+        )
         assert exists(report)
         escaped_corpus = corpus.replace(' ', '_').replace('/', '_')
         corpus_report_file = join(dirname(report), escaped_corpus + '.md')
         assert exists(corpus_report_file)
-        with open(report, mode='r', encoding='utf-8') as r:
+        with open(report, encoding='utf-8') as r:
             content = r.read()
             assert basename(corpus_report_file) in content
 
@@ -156,19 +155,16 @@ def test_print_html_report_basic(tmpdir):
         '{corpus}_estimates_basic_stats',
         '{corpus}_reference_basic_stats',
     ]
-    report = print_report(output_dir=out_dir,
-                          estimates_dir=est_dir,
-                          references_dir=ref_dir,
-                          validate=False,
-                          format='html',
-                          size=Size.S)
+    report = print_report(
+        output_dir=out_dir, estimates_dir=est_dir, references_dir=ref_dir, validate=False, format='html', size=Size.S
+    )
 
     assert exists(report)
     assert report.endswith('.html')
     escaped_corpus = corpus.replace(' ', '_').replace('/', '_')
     corpus_report_file = join(dirname(report), escaped_corpus + '.html')
     assert exists(corpus_report_file)
-    with open(report, mode='r', encoding='utf-8') as r:
+    with open(report, encoding='utf-8') as r:
         content = r.read()
         assert basename(corpus_report_file) in content
 
@@ -181,14 +177,8 @@ def _create_jam_file(dir, version, item_id, bpm, corpus='corpus a'):
     jam = jams.JAMS()
     jam.file_metadata.duration = 100
     tempo = jams.Annotation(namespace='tempo')
-    tempo.append(time=0.0,
-                 duration='nan',
-                 value=bpm,
-                 confidence=0.9)
-    tempo.append(time=0.0,
-                 duration='nan',
-                 value=bpm * 2,
-                 confidence=0.1)
+    tempo.append(time=0.0, duration='nan', value=bpm, confidence=0.9)
+    tempo.append(time=0.0, duration='nan', value=bpm * 2, confidence=0.1)
     tempo.annotation_metadata = jams.AnnotationMetadata(
         corpus=corpus,
         annotation_rules='rules',
@@ -199,13 +189,14 @@ def _create_jam_file(dir, version, item_id, bpm, corpus='corpus a'):
             'name': 'annotator name',
             'email': 'email@somewhere.com',
             'bibtex': '@inproceedings{}',
-            'ref_url': 'http://www.someurl.com/'
+            'ref_url': 'http://www.someurl.com/',
         },
         curator={
             'name': 'curator name',
             'email': 'curator@mir.com',
         },
-        version=version)
+        version=version,
+    )
     jam.annotations.append(tempo)
     # add beats and tags
     jam.save(join(dir, item_id))
@@ -215,9 +206,7 @@ def test_print_report(tmpdir):
 
     output_dir = str(tmpdir)
 
-    print_report(output_dir=output_dir,
-                 validate=False,
-                 corpus_names=['gtzan'])
+    print_report(output_dir=output_dir, validate=False, corpus_names=['gtzan'])
 
 
 def test_print_report_format(tmpdir):
@@ -225,26 +214,17 @@ def test_print_report_format(tmpdir):
     output_dir = str(tmpdir)
 
     with pytest.raises(ValueError):
-        print_report(output_dir=output_dir,
-                     validate=False,
-                     corpus_names=['gtzan'],
-                     format='nonsense')
+        print_report(output_dir=output_dir, validate=False, corpus_names=['gtzan'], format='nonsense')
 
     with pytest.raises(ValueError):
-        print_report(output_dir=output_dir,
-                     validate=False,
-                     corpus_names=['gtzan'],
-                     format=None)
+        print_report(output_dir=output_dir, validate=False, corpus_names=['gtzan'], format=None)
 
 
 def test_print_corpus_report(tmpdir):
 
     output_dir = str(tmpdir)
 
-    print_corpus_report('ballroom',
-                        output_dir=output_dir,
-                        validate=False,
-                        size=Size.S)
+    print_corpus_report('ballroom', output_dir=output_dir, validate=False, size=Size.S)
 
     # print_corpus_report('gtzan',
     #                     output_dir=output_dir,
@@ -262,3 +242,108 @@ def test_print_corpus_report(tmpdir):
     # print_corpus_report('lmd_tempo', output_dir=output_dir, validate=False)
     # print_corpus_report('smc_mirex', output_dir=output_dir, validate=False)
     # print_corpus_report('wjd', output_dir=output_dir, validate=False)
+
+
+FIXTURES = join(dirname(dirname(__file__)), 'tools', 'golden', 'fixtures')
+
+
+@pytest.mark.parametrize(
+    ('fixture', 'expected'),
+    [
+        # used to fail with IndexError (fixed in 0.2.0)
+        ('two_estimators', 'Because reference annotations are not available, we treat the *estimate*'),
+        # used to fail with ZeroDivisionError (fixed in 0.2.0)
+        ('three_estimators', 'It has the highest Mean Mutual Agreement (MMA)'),
+    ],
+)
+def test_print_report_estimates_only(tmpdir, fixture, expected):
+    output_dir = str(tmpdir)
+    report = print_report(
+        output_dir=output_dir, validate=False, estimates_dir=join(FIXTURES, fixture), size=Size.S, format='markdown'
+    )
+    assert exists(report)
+    corpus_reports = [f for f in listdir(output_dir) if f.endswith('.md') and f != 'index.md']
+    assert len(corpus_reports) == 1
+    with open(join(output_dir, corpus_reports[0]), encoding='utf-8') as r:
+        assert expected in r.read().replace('\n', ' ')
+
+
+def test_highest_mma_split_similar_names():
+    from tempo_eval.report import _highest_mma_split
+
+    def annotations(*tempi):
+        result = {}
+        for i, tempo in enumerate(tempi):
+            jam = jams.JAMS()
+            jam.file_metadata.duration = 10.0
+            annotation = jams.Annotation(namespace='tempo')
+            annotation.append(time=0.0, duration=10.0, value=tempo, confidence=1.0)
+            result[f'item{i}'] = annotation
+        return result
+
+    # all versions share the same prefix, so all are "similar" -> compare with all others
+    estimates = {
+        'corpus/a': annotations(100.0, 120.0, 90.0),
+        'corpus/b': annotations(100.0, 120.0, 91.0),
+        'corpus/c': annotations(100.0, 60.0, 200.0),
+    }
+    references, rest = _highest_mma_split(estimates)
+    assert list(references) == ['corpus/a']
+    assert sorted(rest) == ['corpus/b', 'corpus/c']
+
+
+def test_print_report_output_formats(tmpdir):
+    output_dir = str(tmpdir)
+    print_corpus_report(
+        'hjdb', output_dir=output_dir, validate=False, size=Size.M, figure_formats=['png'], data_formats=['json']
+    )
+    figures = os.listdir(join(output_dir, 'figures'))
+    assert figures and all(f.endswith('.png') for f in figures)
+    data = [f for f in os.listdir(join(output_dir, 'data')) if not f.endswith('.csv')]  # csv: lists of items
+    assert data and all(f.endswith('.json') for f in data)
+    with open(join(output_dir, 'hjdb.md'), encoding='utf-8') as f:
+        content = f.read()
+    assert '<img src="figures/' in content
+    assert 'image/svg+xml' not in content
+    assert '[JSON](data/' in content and '[CSV](data/hjdb_reference_basic_stats' not in content
+
+
+@pytest.mark.parametrize(
+    ('figure_formats', 'data_formats'),
+    [([], ['csv']), (['gif'], ['csv']), (['svg'], ['xlsx'])],
+)
+def test_print_report_unsupported_output_formats(tmpdir, figure_formats, data_formats):
+    with pytest.raises(ValueError):
+        print_corpus_report(
+            'hjdb', output_dir=str(tmpdir), validate=False, figure_formats=figure_formats, data_formats=data_formats
+        )
+
+
+def test_default_jobs(monkeypatch):
+    from tempo_eval.report import _output, default_jobs
+
+    monkeypatch.setattr(_output.os, 'process_cpu_count', lambda: 64)
+    assert default_jobs() == _output.MAX_DEFAULT_JOBS == 8
+    monkeypatch.setattr(_output.os, 'process_cpu_count', lambda: 4)
+    assert default_jobs() == 4
+    monkeypatch.setattr(_output.os, 'process_cpu_count', lambda: None)
+    assert default_jobs() == 1
+
+
+def test_figure_renderer_snapshots_arguments(tmpdir):
+    # jobs must see the data as it was when submitted, even if the caller changes it afterwards
+    import pandas as pd
+
+    from tempo_eval.report._output import FigureRenderer, export_data
+
+    output_dir = str(tmpdir)
+    with FigureRenderer(jobs=2) as renderer:
+        for i in range(20):
+            df = pd.DataFrame({'a': range(100), 'b': range(100)})
+            renderer.submit(export_data, f'job{i}', df, output_dir, ('csv',))
+            df.columns = [0, 1]  # mutate right after submission
+            df.iloc[:, :] = -1
+    for i in range(20):
+        written = pd.read_csv(join(output_dir, 'data', f'job{i}.csv'), index_col=0)
+        assert list(written.columns) == ['a', 'b']
+        assert written['a'].tolist() == list(range(100))

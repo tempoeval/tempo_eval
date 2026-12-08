@@ -11,12 +11,11 @@
 # documentation root, use os.path.abspath to make it absolute, like shown here.
 
 import os
-import re
 import sys
-from importlib.machinery import SourceFileLoader
 from datetime import date
+from importlib.machinery import SourceFileLoader
 
-sys.path.insert(0, os.path.abspath('../'))
+sys.path.insert(0, os.path.abspath('../src'))
 
 # -- Project information -----------------------------------------------------
 
@@ -25,8 +24,7 @@ copyright = f'2019-{date.today().year}, tempo_eval contributors'
 author = 'tempo_eval contributors'
 
 # The full version, including alpha/beta/rc tags
-tempo_eval_version = SourceFileLoader('tempo_eval.version',
-                                      '../tempo_eval/version.py').load_module()
+tempo_eval_version = SourceFileLoader('tempo_eval.version', '../src/tempo_eval/version.py').load_module()
 version = tempo_eval_version.short_version
 release = tempo_eval_version.version
 
@@ -36,14 +34,22 @@ release = tempo_eval_version.version
 # Add any Sphinx extension module names here, as strings. They can be
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
 # ones.
-extensions = ['sphinx.ext.autodoc',
-              'sphinx.ext.viewcode',
-              'sphinx.ext.intersphinx',
-              'sphinx.ext.doctest',
-              'sphinx.ext.mathjax',
-              # 'sphinx_gallery.gen_gallery',
-              'sphinx.ext.autosummary',
-              'sphinx_autodoc_typehints']
+# Prose pages are written in Markdown (MyST), the API reference in reStructuredText.
+source_suffix = {'.rst': 'restructuredtext', '.md': 'markdown'}
+myst_heading_anchors = 3  # allow links to headings like [text](#annotation-metadata)
+myst_enable_extensions = ['deflist', 'colon_fence']
+
+extensions = [
+    'myst_parser',
+    'sphinx.ext.autodoc',
+    'sphinx.ext.viewcode',
+    'sphinx.ext.intersphinx',
+    'sphinx.ext.doctest',
+    'sphinx.ext.mathjax',
+    # 'sphinx_gallery.gen_gallery',
+    'sphinx.ext.autosummary',
+    'sphinx_autodoc_typehints',
+]
 
 autosummary_generate = True
 
@@ -53,7 +59,7 @@ templates_path = ['_templates']
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This pattern also affects html_static_path and html_extra_path.
-exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
+exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store', 'dev']
 
 
 # -- Options for HTML output -------------------------------------------------
@@ -77,22 +83,12 @@ add_function_parentheses = False
 show_authors = False
 
 # link to other projects' docs using extension sphinx.ext.intersphinx
-intersphinx_mapping = {'python': ('https://docs.python.org/3', None),
-                       'pygal': ('http://www.pygal.org/en/stable/', None),
-                       'pandas': ('https://pandas.pydata.org/pandas-docs/stable/', None),
-                       'pd': ('https://pandas.pydata.org/pandas-docs/stable/', None),
-                       'numpy': ('https://docs.scipy.org/doc/numpy/', None),
-                       'np': ('https://docs.scipy.org/doc/numpy/', None),
-                       'scipy': ('https://docs.scipy.org/doc/scipy/reference/', None),
-                       'matplotlib': ('http://matplotlib.org/', None),
-                       'jams': ('http://jams.readthedocs.io/en/stable/', None),
-                       }
-
-# Sphinx-contrib versioning
-# sphinx-versioning -l conf.py push docs gh-pages .
-#scv_whitelist_branches = ('master',)
-#scv_whitelist_tags = (re.compile(r'^v?\d\.\d\.\d+(rc\d+)?$'),)  # use this for RC builds
-scv_whitelist_tags = (re.compile(r'^v?\d\.\d\.\d+$'),)  # use this for final builds
-scv_greatest_tag = True
-scv_banner_greatest_tag = True
-scv_show_banner = True
+intersphinx_mapping = {
+    'python': ('https://docs.python.org/3', None),
+    'pygal': ('https://www.pygal.org/en/stable/', None),
+    'pandas': ('https://pandas.pydata.org/pandas-docs/stable/', None),
+    'numpy': ('https://numpy.org/doc/stable/', None),
+    'scipy': ('https://docs.scipy.org/doc/scipy/', None),
+    'matplotlib': ('https://matplotlib.org/stable/', None),
+    'jams': ('https://jams.readthedocs.io/en/stable/', None),
+}
