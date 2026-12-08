@@ -72,7 +72,9 @@ Valid values are `S`, `M`, and `L` (the default).
 
 Rendering figures and fitting generalized additive models dominates the
 runtime of large reports. By default, tempo_eval uses one worker process per
-CPU for these tasks. Use `--jobs` to change the number of worker processes:
+available CPU for these tasks, but at most 8: beyond that, the remaining serial work
+limits the speedup, while each worker needs roughly 400 MB of memory.
+Use `--jobs` to change the number of worker processes:
 
 ```console
 $ tempo_eval --jobs 4

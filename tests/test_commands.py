@@ -448,3 +448,9 @@ def test_tempo_eval_unsupported_output_formats(script_runner, tmpdir, option):
     ret = script_runner.run(['tempo_eval', '-c', 'hjdb', '-d', str(tmpdir), *option])
     assert not ret.success
     assert 'unsupported format' in _plain(ret.stderr) or 'at least one format' in _plain(ret.stderr)
+
+
+def test_tempo_eval_invalid_jobs(script_runner, tmpdir):
+    ret = script_runner.run(['tempo_eval', '-c', 'hjdb', '-d', str(tmpdir), '-j', '0'])
+    assert not ret.success
+    assert 'must be at least 1' in _plain(ret.stderr)

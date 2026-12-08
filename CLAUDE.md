@@ -18,7 +18,7 @@ uvx ruff check && uvx ruff format --check        # lint/format (line length 119,
 
 uv run --group docs make -C docs html            # Sphinx docs (prose pages: MyST Markdown; API page + docstrings: reST)
 
-uv run tempo_eval -c gtzan -d OUT_DIR -s S -j 8  # report for one corpus (sizes S/M/L/XL; -f kramdown|markdown|html; -j worker processes)
+uv run tempo_eval -c gtzan -d OUT_DIR -s S       # report for one corpus (sizes S/M/L/XL; -f kramdown|markdown|html; -j workers, default min(CPUs, 8))
 uv run tempo_eval -e MY_ESTIMATES -r MY_REFS     # evaluate user-provided JAMS instead of built-in ones
 uv run convert2jams --help                       # convert txt/CSV/TSV/JSON tempo annotations to JAMS
 ```

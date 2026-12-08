@@ -238,6 +238,16 @@ class _ImmediateExecutor(Executor):
         return future
 
 
+# Beyond ~8 workers, the serial main process (reading, evaluating, writing markdown) is the
+# bottleneck, while every worker costs ~400 MB of memory (measured with smc_mirex, size L).
+MAX_DEFAULT_JOBS = 8
+
+
+def default_jobs() -> int:
+    """Default number of worker processes: the number of usable CPUs, but at most 8."""
+    return max(1, min(os.process_cpu_count() or 1, MAX_DEFAULT_JOBS))
+
+
 class FigureRenderer:
     """
     Renders figures either immediately (``jobs=1``) or in a pool of worker processes.

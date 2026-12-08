@@ -38,6 +38,7 @@ from tempo_eval.report._output import (
     IMAGE_FORMATS,
     FigureRenderer,
     create_file,
+    default_jobs,
     dir_filename,
     export_data,
 )
@@ -51,6 +52,7 @@ __all__ = [
     'Size',
     'convert_md_to_html',
     'create_file',
+    'default_jobs',
     'dir_filename',
     'export_data',
     'print_corpus_report',

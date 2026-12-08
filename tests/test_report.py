@@ -317,3 +317,14 @@ def test_print_report_unsupported_output_formats(tmpdir, figure_formats, data_fo
         print_corpus_report(
             'hjdb', output_dir=str(tmpdir), validate=False, figure_formats=figure_formats, data_formats=data_formats
         )
+
+
+def test_default_jobs(monkeypatch):
+    from tempo_eval.report import _output, default_jobs
+
+    monkeypatch.setattr(_output.os, 'process_cpu_count', lambda: 64)
+    assert default_jobs() == _output.MAX_DEFAULT_JOBS == 8
+    monkeypatch.setattr(_output.os, 'process_cpu_count', lambda: 4)
+    assert default_jobs() == 4
+    monkeypatch.setattr(_output.os, 'process_cpu_count', lambda: None)
+    assert default_jobs() == 1

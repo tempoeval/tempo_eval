@@ -6,7 +6,6 @@ import argparse
 import csv
 import json
 import logging
-import os
 from os import walk
 from os.path import basename, dirname, exists, isfile, join, splitext
 
@@ -14,7 +13,8 @@ import audioread
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.report import DATA_FORMATS, IMAGE_FORMATS, Size, print_report
+from tempo_eval.report import DATA_FORMATS, IMAGE_FORMATS, Size, default_jobs, print_report
+from tempo_eval.report._output import MAX_DEFAULT_JOBS
 from tempo_eval.version import version
 
 
@@ -102,9 +102,10 @@ License: ISC License
     parser.add_argument(
         '-j',
         '--jobs',
-        type=int,
-        default=os.process_cpu_count() or 1,
-        help='Number of worker processes used to render figures and fit models (default: number of CPUs).',
+        type=_positive_int,
+        default=default_jobs(),
+        help='Number of worker processes used to render figures and fit models '
+        f'(default: number of CPUs, at most {MAX_DEFAULT_JOBS}; here: {default_jobs()}).',
         required=False,
     )
 
@@ -154,6 +155,14 @@ License: ISC License
         figure_formats=args.figure_formats,
         data_formats=args.data_formats,
     )
+
+
+def _positive_int(value: str) -> int:
+    """argparse type for positive integers."""
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError(f'must be at least 1, but is {number}')
+    return number
 
 
 def _format_list(choices: tuple[str, ...], allow_none: bool = False):
