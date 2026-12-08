@@ -14,10 +14,10 @@ from os.path import basename, dirname, join
 import numpy as np
 import pandas as pd
 import pybtex.database
-from pygam import LinearGAM
 
 from tempo_eval import figures
 from tempo_eval._paths import references_bib
+from tempo_eval.gam import linear_gam_class
 
 logger = logging.getLogger('tempo_eval')
 
@@ -207,7 +207,8 @@ def gam_job(
             raise ValueError(f"No valid evaluation values in '{column}'.")
         X = index_values[valid][:, None]
         y = column_values[valid]
-        gam = LinearGAM().gridsearch(X, y, progress=False)
+        # numpy re-implementation of pygam.LinearGAM, see tempo_eval.gam for how to switch back
+        gam = linear_gam_class()().gridsearch(X, y, progress=False)
         if x_grid is None:
             x_grid = gam.generate_X_grid(term=0, n=100)
             gam_values_df = pd.DataFrame(index=x_grid.reshape(x_grid.shape[0]))

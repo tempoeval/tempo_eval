@@ -31,10 +31,13 @@ dependencies = [
     "pandas>=2.2",
     "pybtex>=0.24",
     "pygal>=3.0",
-    "pygam>=0.10",
     "scipy>=1.14",
     "statsmodels>=0.14.4",
 ]
+
+[project.optional-dependencies]
+# Reference implementation of the GAMs (see tempo_eval.gam, TEMPO_EVAL_GAM_BACKEND=pygam)
+pygam = ["pygam>=0.10"]
 
 [project.urls]
 Homepage = "https://github.com/tempoeval/tempo_eval"
@@ -52,6 +55,7 @@ dev = [
     "pytest-xdist>=3.6",
     "pytest-console-scripts>=1.4",
     "ruff>=0.8",
+    "pygam>=0.10",  # reference for tests/test_gam.py
 ]
 docs = [
     "sphinx>=8.1",
@@ -61,12 +65,9 @@ docs = [
 
 [tool.uv]
 default-groups = ["dev"]
-# pygam 0.12 caps scipy < 1.17, but scipy 1.16 has no wheels for Python 3.15.
-# Keep the cap (and thus identical numerics) for 3.13/3.14; lift it for 3.15 only.
-override-dependencies = [
-    "scipy>=1.11.1,<1.17; python_version < '3.15'",
-    "scipy>=1.17; python_version >= '3.15'",
-]
+# pygam 0.12 caps scipy < 1.17 (and scipy 1.16 has no wheels for Python 3.15). pygam is only
+# used as test reference for tempo_eval.gam, so we lift the cap.
+override-dependencies = ["scipy>=1.14"]
 
 [tool.hatch.version]
 path = "src/tempo_eval/version.py"
