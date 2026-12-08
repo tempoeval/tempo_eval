@@ -129,18 +129,83 @@ def _lines_equal(a: str, b: str) -> bool:
     return len(na) == len(nb) and all(_token_close(x, y) for x, y in zip(na, nb, strict=True))
 
 
+HTML_CELL = re.compile(r'<t[dh][^>]*>(.*?)</t[dh]>')
+
+
+def _join_html_rows(lines: list[str]) -> list[str]:
+    """Join multi-line HTML table rows (``<tr>`` ... ``</tr>``) into single lines."""
+    joined, buffer = [], None
+    for line in lines:
+        if buffer is None and line.strip() == '<tr>':
+            buffer = [line.strip()]
+        elif buffer is not None:
+            buffer.append(line.strip())
+            if line.strip() == '</tr>':
+                joined.append(''.join(buffer))
+                buffer = None
+        else:
+            joined.append(line)
+    if buffer is not None:
+        joined.extend(buffer)
+    return joined
+
+
+def _is_table_row(line: str) -> bool:
+    return (line.startswith('| ') and '---' not in line) or (line.startswith('<tr>') and '<td' in line)
+
+
+def _cells(line: str) -> list[str]:
+    if line.startswith('<tr>'):
+        return HTML_CELL.findall(line)
+    return [c.strip() for c in line.strip().strip('|').split('|')]
+
+
+def _tie_permutation(golden_rows: list[str], cand_rows: list[str]) -> bool:
+    """
+    Are the candidate rows a permutation of the golden rows that only reorders ties?
+    A table sorted by a key column has the same key sequence for every tie order, so we
+    require identical rows (as multisets) and one column whose per-position values agree.
+    """
+    unmatched = list(cand_rows)
+    for row in golden_rows:
+        match = next((i for i, c in enumerate(unmatched) if _lines_equal(row, c)), None)
+        if match is None:
+            return False
+        unmatched.pop(match)
+    golden_cells = [_cells(r) for r in golden_rows]
+    cand_cells = [_cells(r) for r in cand_rows]
+    width = min(len(c) for c in golden_cells + cand_cells)
+    return any(
+        all(_lines_equal(g[col], c[col]) for g, c in zip(golden_cells, cand_cells, strict=True))
+        for col in range(1, width)
+    )
+
+
 def compare_text(golden: Path, cand: Path) -> list[str]:
-    ga = _normalize_text(golden.read_text(encoding='utf-8'))
-    ca = _normalize_text(cand.read_text(encoding='utf-8'))
+    ga = _join_html_rows(_normalize_text(golden.read_text(encoding='utf-8')))
+    ca = _join_html_rows(_normalize_text(cand.read_text(encoding='utf-8')))
     diffs = []
     if len(ga) != len(ca):
         diffs.append(f'line count {len(ga)} != {len(ca)}')
-    for i, (x, y) in enumerate(zip(ga, ca, strict=False)):
-        if not _lines_equal(x, y):
-            diffs.append(f'line {i + 1}:\n    - {x[:300]}\n    + {y[:300]}')
-            if len(diffs) > 5:
-                diffs.append('...')
-                break
+    i, n = 0, min(len(ga), len(ca))
+    while i < n:
+        if _is_table_row(ga[i]) and _is_table_row(ca[i]):
+            j = i
+            while j < n and _is_table_row(ga[j]) and _is_table_row(ca[j]):
+                j += 1
+            block_equal = all(_lines_equal(x, y) for x, y in zip(ga[i:j], ca[i:j], strict=True))
+            if not block_equal and not _tie_permutation(ga[i:j], ca[i:j]):
+                for k in range(i, j):
+                    if not _lines_equal(ga[k], ca[k]):
+                        diffs.append(f'line {k + 1}:\n    - {ga[k][:300]}\n    + {ca[k][:300]}')
+            i = j
+        else:
+            if not _lines_equal(ga[i], ca[i]):
+                diffs.append(f'line {i + 1}:\n    - {ga[i][:300]}\n    + {ca[i][:300]}')
+            i += 1
+        if len(diffs) > 5:
+            diffs.append('...')
+            break
     return diffs
 
 

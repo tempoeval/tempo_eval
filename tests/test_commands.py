@@ -1,8 +1,16 @@
+import re
 from os import remove
 from os.path import join, exists
 
 import jams
 import pytest
+
+ANSI = re.compile(r'\x1b\[[0-9;]*m')
+
+
+def _plain(text: str) -> str:
+    """Remove ANSI color codes (argparse colors its output since Python 3.14)."""
+    return ANSI.sub('', text)
 
 
 def test_tempo_eval_help(script_runner):
@@ -10,7 +18,7 @@ def test_tempo_eval_help(script_runner):
     # sanity check -- can it be called at all
     ret = script_runner.run('tempo_eval', '--help')
     assert ret.success
-    assert ret.stdout.startswith('usage:')
+    assert _plain(ret.stdout).startswith('usage:')
     assert ret.stderr == ''
 
 
@@ -28,7 +36,7 @@ def test_convert2jams_help(script_runner):
     # sanity check -- can it be called at all
     ret = script_runner.run('convert2jams', '--help')
     assert ret.success
-    assert ret.stdout.startswith('usage:')
+    assert _plain(ret.stdout).startswith('usage:')
     assert ret.stderr == ''
 
 
