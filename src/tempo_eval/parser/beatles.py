@@ -1,18 +1,18 @@
 import sys
 from os import walk
-from os.path import join, exists, dirname, basename
+from os.path import basename, dirname, exists, join
 
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import (
-    create_jam,
-    timestamps_to_bpm,
-    create_tempo_annotation,
-    create_beat_annotation,
-    get_bibtex_entry,
-)
 from tempo_eval.evaluation import get_references_path
+from tempo_eval.parser.util import (
+    create_beat_annotation,
+    create_jam,
+    create_tempo_annotation,
+    get_bibtex_entry,
+    timestamps_to_bpm,
+)
 
 BEATLES = 'beatles'
 
@@ -38,7 +38,7 @@ def parse_harte2010(input_audio_dir):
                     filename, input_audio_dir, artist=artist, title=title, release=release, duration=duration
                 )
 
-            with open(join(dirpath, filename), mode='r') as file:
+            with open(join(dirpath, filename)) as file:
                 lines = file.readlines()
                 beats = []
                 for line in lines:
@@ -79,7 +79,7 @@ def _read_duration(dirpath, filename):
     structure = join(dirpath, filename.replace('.txt', '.lab'))
     duration = None
     if exists(structure):
-        with open(structure, mode='r') as file:
+        with open(structure) as file:
             lines = file.readlines()
             last_line = lines[-1]
             duration = float(last_line.split()[1])

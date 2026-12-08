@@ -1,5 +1,5 @@
-from os import remove
 import tempfile
+from os import remove
 
 import pytest
 
@@ -12,7 +12,7 @@ def test_write_multiple_objects(tmpdir):
             md = MarkdownWriter(w, jekyll=False, kramdown=False)
             md.write('1', '2', '3')
 
-        with open(w.name, mode='r', encoding='utf-8') as r:
+        with open(w.name, encoding='utf-8') as r:
             content = r.read()
             assert content == '1 2 3'
 
@@ -26,7 +26,7 @@ def test_write_target(tmpdir):
             md = MarkdownWriter(w, jekyll=False, kramdown=False)
             md.write('name', target='http://www.some.com/')
 
-        with open(w.name, mode='r', encoding='utf-8') as r:
+        with open(w.name, encoding='utf-8') as r:
             content = r.read()
             assert content == '[name](http://www.some.com/)'
 
@@ -45,7 +45,7 @@ def test_h1_to_h6(tmpdir):
             md.h5('h5')
             md.h6('h6')
 
-        with open(w.name, mode='r', encoding='utf-8') as r:
+        with open(w.name, encoding='utf-8') as r:
             content = r.read()
             assert '# h1\n\n' in content
             assert '# h2\n\n' in content
@@ -71,7 +71,7 @@ def test_implicit_front_matter(tmpdir):
             md = MarkdownWriter(w, jekyll=True, kramdown=True)
             text = 'something'
             md.write(text)
-        with open(w.name, mode='r', encoding='utf-8') as r:
+        with open(w.name, encoding='utf-8') as r:
             content = r.read()
             assert content.startswith('---\n')
             assert '---\n\n' in content
@@ -87,7 +87,7 @@ def test_strong(tmpdir):
             md = MarkdownWriter(w, jekyll=False, kramdown=False)
             text = 'something __'
             md.strong(text)
-        with open(w.name, mode='r', encoding='utf-8') as r:
+        with open(w.name, encoding='utf-8') as r:
             content = r.read()
             assert content == '__{}__'.format(text.replace('_', '\\_'))
 
@@ -101,7 +101,7 @@ def test_emphasize(tmpdir):
             md = MarkdownWriter(w, jekyll=False, kramdown=False)
             text = 'something **'
             md.emphasize(text)
-        with open(w.name, mode='r', encoding='utf-8') as r:
+        with open(w.name, encoding='utf-8') as r:
             content = r.read()
             assert content == '*{}*'.format(text.replace('*', '\\*'))
 
@@ -115,9 +115,9 @@ def test_blockquote(tmpdir):
             md = MarkdownWriter(w, jekyll=False, kramdown=False)
             text = 'something'
             md.blockquote(text)
-        with open(w.name, mode='r', encoding='utf-8') as r:
+        with open(w.name, encoding='utf-8') as r:
             content = r.read()
-            assert content == '> {}\n\n'.format(text)
+            assert content == f'> {text}\n\n'
 
     finally:
         remove(w.name)
@@ -129,7 +129,7 @@ def test_to_link(tmpdir):
         name = 'name'
         target = 'target'
         link = md.to_link(name, target)
-        assert link == '[{}]({})'.format(name, target)
+        assert link == f'[{name}]({target})'
 
 
 def test_link(tmpdir):
@@ -139,9 +139,9 @@ def test_link(tmpdir):
             name = 'name'
             target = 'target'
             md.link(name, target)
-        with open(w.name, mode='r', encoding='utf-8') as r:
+        with open(w.name, encoding='utf-8') as r:
             content = r.read()
-            assert content == '[{}]({})'.format(name, target)
+            assert content == f'[{name}]({target})'
 
     finally:
         remove(w.name)
@@ -153,7 +153,7 @@ def test_headline_link_github(tmpdir):
             md = MarkdownWriter(w, jekyll=False, kramdown=False)
             headline = 'Headline-1_1 A'
             md.headline_link(headline)
-        with open(w.name, mode='r', encoding='utf-8') as r:
+        with open(w.name, encoding='utf-8') as r:
             content = r.read()
             assert content == '[{}]({})'.format(headline, '#' + headline.lower().replace(' ', '-'))
 
@@ -167,7 +167,7 @@ def test_headline_link_kramdown(tmpdir):
             md = MarkdownWriter(w, jekyll=False, kramdown=True)
             headline = 'Headline-1.1/A'
             md.headline_link(headline)
-        with open(w.name, mode='r', encoding='utf-8') as r:
+        with open(w.name, encoding='utf-8') as r:
             content = r.read()
             assert content == '[{}]({})'.format(
                 headline, '#' + headline.lower().replace(' ', '-').replace('.', '').replace('/', '')

@@ -3,9 +3,9 @@ Support for figure generation using Pygal and MatPlotLib.
 """
 
 import logging
+from collections.abc import Iterable
 from math import isfinite
 from os.path import splitext
-from typing import Tuple, List, Iterable, Dict
 
 import matplotlib as mpl
 import numpy as np
@@ -54,7 +54,7 @@ def render_horizontal_bar_chart(
 
     _check_format(file_names)
 
-    logging.debug('Rendering horizontal bar chart to {}.'.format(file_names))
+    logging.debug(f'Rendering horizontal bar chart to {file_names}.')
 
     svgs, others = _split_file_names(file_names)
     if svgs:
@@ -89,7 +89,7 @@ def render_line_graph(
 
     _check_format(file_names)
 
-    logging.debug('Rendering line graph to {}.'.format(file_names))
+    logging.debug(f'Rendering line graph to {file_names}.')
 
     if confidence_interval:
         _render_linear_gam_plot_matplotlib(file_names, values_df, caption=caption, y_axis_label=y_axis_label)
@@ -116,7 +116,7 @@ def render_scatter_plot(
 
     _check_format(file_names)
 
-    logging.debug('Rendering scatter plot to {}.'.format(file_names))
+    logging.debug(f'Rendering scatter plot to {file_names}.')
     _render_scatter_plot_matplotlib(file_names, values_df, caption=caption, y_axis_label=y_axis_label)
 
 
@@ -135,12 +135,12 @@ def render_violin_plot(
 
     _check_format(file_names)
 
-    logging.debug('Rendering violin plot to {}.'.format(file_names))
+    logging.debug(f'Rendering violin plot to {file_names}.')
     _render_violin_plot_matplotlib(file_names, values_df, caption=caption, axis_label=axis_label)
 
 
 def render_tag_violin_plot(
-    file_names: Iterable[str], values_df: Dict[str, pd.DataFrame], caption: str = None, axis_label: str = None
+    file_names: Iterable[str], values_df: dict[str, pd.DataFrame], caption: str = None, axis_label: str = None
 ) -> None:
     """
     Render tag violin plots using the data provided in the
@@ -154,7 +154,7 @@ def render_tag_violin_plot(
 
     _check_format(file_names)
 
-    logging.debug('Rendering tag violin plot to {}.'.format(file_names))
+    logging.debug(f'Rendering tag violin plot to {file_names}.')
     _render_tag_violin_plot_matplotlib(file_names, values_df, caption=caption, axis_label=axis_label)
 
 
@@ -425,8 +425,8 @@ def _render_line_graph_matplotlib(
     ax.set_ylim(chart_range[0], chart_range[1])
     x = list(map(x_convert, values_df.index.values))
     for column in values_df.columns:
-        l = list(map(y_convert, values_df[column].values))
-        ax.plot(x, l, label=column)
+        y = list(map(y_convert, values_df[column].values))
+        ax.plot(x, y, label=column)
     ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.25), ncol=2, frameon=False)
 
     _save_matplotlib(fig, file_names)
@@ -596,9 +596,7 @@ def _render_violin_plot_matplotlib(
         if sample:
             data.append(sample)
         else:
-            logging.warning(
-                'Violin plot: Dataset without finite values: {}. Using single zero distribution.'.format(column)
-            )
+            logging.warning(f'Violin plot: Dataset without finite values: {column}. Using single zero distribution.')
             data.append([0.0])
     # ax.boxplot(data, showmeans=True, meanline=True)
     parts = ax.violinplot(data, showmeans=True, showextrema=False, vert=False)
@@ -614,7 +612,7 @@ def _render_violin_plot_matplotlib(
 
 
 def _render_tag_violin_plot_matplotlib(
-    file_names: Iterable[str], values_df: Dict[str, pd.DataFrame], caption: str = None, axis_label: str = None
+    file_names: Iterable[str], values_df: dict[str, pd.DataFrame], caption: str = None, axis_label: str = None
 ) -> None:
     tags = list(values_df.keys())
     tags.sort()
@@ -690,7 +688,7 @@ def _render_tag_violin_plot_matplotlib(
     _save_matplotlib(fig, file_names, bbox_extra_artists=(lgd,))
 
 
-def _find_appropriate_chart_range(df: pd.DataFrame) -> Tuple[float, float]:
+def _find_appropriate_chart_range(df: pd.DataFrame) -> tuple[float, float]:
     """
     Attempt to find an appropriate value range, so that all values in the dataframe's
     columns can be displayed.
@@ -752,7 +750,7 @@ def _save_matplotlib(fig, file_names: Iterable[str], bbox_extra_artists=None) ->
     plt.close()
 
 
-def _split_file_names(file_names: Iterable[str]) -> Tuple[List[str], List[str]]:
+def _split_file_names(file_names: Iterable[str]) -> tuple[list[str], list[str]]:
     svgs = []
     others = []
     for f in file_names:
@@ -767,4 +765,4 @@ def _check_format(file_names: Iterable[str]):
     for f in file_names:
         extension = splitext(f)[1]
         if extension not in SUPPORTED_FORMATS:
-            raise ValueError('Unsupported output format: {}'.format(extension))
+            raise ValueError(f'Unsupported output format: {extension}')

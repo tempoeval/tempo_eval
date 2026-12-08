@@ -1,13 +1,13 @@
 import csv
 import os
 import sys
-from os.path import join, exists
+from os.path import exists, join
 
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, create_tempo_annotation, create_tag_open_annotation, get_bibtex_entry
 from tempo_eval.evaluation import get_references_path
+from tempo_eval.parser.util import create_jam, create_tag_open_annotation, create_tempo_annotation, get_bibtex_entry
 
 LMD_TEMPO = 'lmd_tempo'
 
@@ -22,7 +22,7 @@ def parse_schreiber2018(input_audio_dir):
     smkdirs(output_dir)
     input_annotation_file = get_references_path('lmd_tempo', 'schreiber2018', 'lmd_tempo.tsv')
 
-    with open(input_annotation_file, mode='r', encoding='utf-8') as file:
+    with open(input_annotation_file, encoding='utf-8') as file:
         reader = csv.reader(file, delimiter='\t')
         for row in reader:
             msd_id = row[0]

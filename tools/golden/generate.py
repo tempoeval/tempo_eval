@@ -26,7 +26,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from os.path import join, dirname, abspath, exists
+from os.path import abspath, dirname, join
 
 HERE = dirname(abspath(__file__))
 
@@ -218,6 +218,7 @@ def _enc(o):
 
 def worker_api(out_dir):
     import numpy as np
+
     import tempo_eval as te
     from tempo_eval import evaluation as ev
 
@@ -468,7 +469,7 @@ def main():
         corpora = CI_CORPORA
     else:
         sys.path.insert(0, src)
-        from tempo_eval import list_reference_corpus_names, list_estimate_corpus_names
+        from tempo_eval import list_estimate_corpus_names, list_reference_corpus_names
 
         corpora = sorted(set(list_reference_corpus_names()) | set(list_estimate_corpus_names()))
 

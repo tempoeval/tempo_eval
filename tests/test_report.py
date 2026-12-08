@@ -1,12 +1,12 @@
 import logging
 import os
 from os import listdir
-from os.path import join, exists, dirname, basename
+from os.path import basename, dirname, exists, join
 
 import jams
 import pytest
 
-from tempo_eval.report import print_corpus_report, print_report, Size
+from tempo_eval.report import Size, print_corpus_report, print_report
 
 
 def test_print_report_basic(tmpdir):
@@ -106,7 +106,7 @@ def test_print_report_basic(tmpdir):
             logging.warning('XL output is not tested')
             continue
 
-        out_dir = join(dir, 'out_{}'.format(size.name))
+        out_dir = join(dir, f'out_{size.name}')
 
         report = print_report(
             output_dir=out_dir, estimates_dir=est_dir, references_dir=ref_dir, validate=False, size=size
@@ -115,7 +115,7 @@ def test_print_report_basic(tmpdir):
         escaped_corpus = corpus.replace(' ', '_').replace('/', '_')
         corpus_report_file = join(dirname(report), escaped_corpus + '.md')
         assert exists(corpus_report_file)
-        with open(report, mode='r', encoding='utf-8') as r:
+        with open(report, encoding='utf-8') as r:
             content = r.read()
             assert basename(corpus_report_file) in content
 
@@ -164,7 +164,7 @@ def test_print_html_report_basic(tmpdir):
     escaped_corpus = corpus.replace(' ', '_').replace('/', '_')
     corpus_report_file = join(dirname(report), escaped_corpus + '.html')
     assert exists(corpus_report_file)
-    with open(report, mode='r', encoding='utf-8') as r:
+    with open(report, encoding='utf-8') as r:
         content = r.read()
         assert basename(corpus_report_file) in content
 

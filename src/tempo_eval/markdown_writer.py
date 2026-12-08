@@ -2,7 +2,8 @@
 Rudimentary support for writing markdown.
 """
 
-from typing import Any, Dict, Callable
+from collections.abc import Callable
+from typing import Any
 
 import pandas as pd
 
@@ -86,7 +87,7 @@ class MarkdownWriter:
         if not self.front_matter_written:
             self.front_matter(headline)
         if level < 1:
-            raise ValueError('Headline level must be greater than 0: {}'.format(level))
+            raise ValueError(f'Headline level must be greater than 0: {level}')
         self.write(('#' * level) + ' ' + headline + '\n\n')
 
     def front_matter(self, title: Any, layout: Any = 'default') -> None:
@@ -101,9 +102,9 @@ class MarkdownWriter:
         if self.jekyll:
             self.file.write('---\n')
             if title is not None:
-                self.file.write('title: {}\n'.format(title))
+                self.file.write(f'title: {title}\n')
             if layout is not None:
-                self.file.write('layout: {}\n'.format(layout))
+                self.file.write(f'layout: {layout}\n')
             self.file.write('---\n\n')
             self.front_matter_written = True
 
@@ -177,7 +178,7 @@ class MarkdownWriter:
 
         :param text: text
         """
-        self.write('> {}\n\n'.format(text))
+        self.write(f'> {text}\n\n')
 
     def rule(self) -> None:
         """
@@ -210,7 +211,7 @@ class MarkdownWriter:
         :param target: link target
         :return: Markdown link
         """
-        return '[{}]({})'.format(name, target)
+        return f'[{name}]({target})'
 
     def to_headline_link(self, headline: Any) -> str:
         """
@@ -238,7 +239,7 @@ class MarkdownWriter:
         float_format: str = ':.4f',
         int_format: str = '',
         string_format: str = '',
-        tables: Dict[str, str] = {},
+        tables: dict[str, str] | None = None,
     ) -> None:
         """
         Write a markdown table based on the given ``values_df`` dataframe, including
@@ -265,11 +266,11 @@ class MarkdownWriter:
         else:
             self.write('|&nbsp;')
         for column in values_df.columns:
-            self.write('| {} '.format(column))
+            self.write(f'| {column} ')
         self.writeln('|')
 
         self.write('| ---: ')
-        for column in range(len(values_df.columns)):
+        for _ in range(len(values_df.columns)):
             self.write('| :---: ')
         self.writeln('|')
 
@@ -285,7 +286,7 @@ class MarkdownWriter:
 
         for row_index, row in enumerate(values_df.itertuples(index=False)):
             index_value = values_df.index.values[row_index]
-            self.write('| {:50} '.format(self.to_headline_link(index_value)))
+            self.write(f'| {self.to_headline_link(index_value):50} ')
             for col_index, k in enumerate(row):
                 b = '  '
                 if column_emphasize or column_strong:
@@ -309,12 +310,14 @@ class MarkdownWriter:
 
         self.table_count += 1
         if caption:
-            self.paragraph('<a name="table{}"></a>Table {}: {}'.format(self.table_count, self.table_count, caption))
-        for k, v in tables.items():
+            self.paragraph(f'<a name="table{self.table_count}"></a>Table {self.table_count}: {caption}')
+        for k, v in (tables or {}).items():
             self.write('[{format}]({path} "Download data as {format}") '.format(format=k.upper(), path=v))
         self.paragraph()
 
-    def figure(self, tables: Dict[str, str] = {}, images: Dict[str, str] = {}, caption: Any = None) -> None:
+    def figure(
+        self, tables: dict[str, str] | None = None, images: dict[str, str] | None = None, caption: Any = None
+    ) -> None:
         """
         Write a figure given various image file names.
 
@@ -322,6 +325,8 @@ class MarkdownWriter:
         :param images: dict of image files with extension as key and file name as value
         :param caption: caption
         """
+        tables = tables or {}
+        images = images or {}
         file_name = None
 
         if 'svg' in images:
@@ -331,24 +336,20 @@ class MarkdownWriter:
         elif 'png' in images:
             file_name = images['png']
         elif len(images) > 1:
-            file_name = next(images.values())
+            file_name = next(iter(images.values()))
 
         if file_name is None:
             raise ValueError('No image specified')
 
         # <embed> instead of <img> keeps the JavaScript in the SVG active.
-        self.paragraph(
-            '<figure>\n<embed type="image/svg+xml" src="{file_name}">\n</figure>'.format(file_name=file_name)
-        )
+        self.paragraph(f'<figure>\n<embed type="image/svg+xml" src="{file_name}">\n</figure>')
 
         self.figure_count += 1
         if caption:
-            self.paragraph(
-                '<a name="figure{}"></a>Figure {}: {}'.format(self.figure_count, self.figure_count, caption)
-            )
+            self.paragraph(f'<a name="figure{self.figure_count}"></a>Figure {self.figure_count}: {caption}')
 
-        for k, v in tables.items():
+        for k, v in (tables or {}).items():
             self.write('[{format}]({path} "Download data as {format}") '.format(format=k.upper(), path=v))
         for k, v in images.items():
-            self.write('[{format}]({path} "Open Figure") '.format(format=k.upper(), path=v))
+            self.write(f'[{k.upper()}]({v} "Open Figure") ')
         self.paragraph()

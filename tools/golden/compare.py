@@ -7,7 +7,7 @@ Rules (see docs/dev/modernization-plan.md):
   ``unknown_version(<hash>)``; numbers are compared token-wise and may differ by
   one unit in the last printed digit (or rtol 1e-9).
 * CSV/JSON: parsed and compared numerically (rtol 1e-9, NaN == NaN, ±inf == ±inf),
-  rows aligned by label. GAM exports (visualization data, fitted with pygam) use rtol 1e-5.
+  rows aligned by label. GAM exports (visualization data, fitted with pygam) use rtol 1e-5 (atol 1e-9).
 * LaTeX/pickle: existence only. Figures: same set of file names.
 * Logs: set of distinct WARNING/ERROR messages; differences are reported, not failed.
 * ``error.json`` (known legacy crashes): candidate may reproduce or fix them
@@ -45,6 +45,7 @@ RTOL = 1e-9
 MANIFEST = 'MANIFEST.txt'
 ATOL = 1e-12
 GAM_RTOL = 1e-5
+GAM_ATOL = 1e-9  # near-zero confidence bounds
 
 
 @dataclass
@@ -89,6 +90,10 @@ def _close(a: float, b: float, rtol: float = RTOL, atol: float = ATOL) -> bool:
     if math.isinf(a) or math.isinf(b):
         return a == b
     return abs(a - b) <= atol + rtol * max(abs(a), abs(b))
+
+
+def _atol(rtol: float) -> float:
+    return GAM_ATOL if rtol >= GAM_RTOL else ATOL
 
 
 def _token_close(a: str, b: str) -> bool:
@@ -234,7 +239,7 @@ def compare_frames(g: pd.DataFrame, c: pd.DataFrame, rtol: float) -> list[str]:
         numeric = gnum.notna() | gs.isna()
         if numeric.all() and (cnum.notna() | cs.isna()).all():
             for idx, x, y in zip(g.index, gnum.astype(float), cnum.astype(float), strict=True):
-                if not _close(x, y, rtol=rtol):
+                if not _close(x, y, rtol=rtol, atol=_atol(rtol)):
                     diffs.append(f'{col}[{idx}]: {x!r} != {y!r}')
                     if len(diffs) > 5:
                         return diffs + ['...']
@@ -277,7 +282,7 @@ def compare_json_values(g, c, rtol: float, path: str = '$') -> list[str]:
     if isinstance(g, bool) or isinstance(c, bool):
         return [] if g == c else [f'{path}: {g!r} != {c!r}']
     if isinstance(g, int | float) and isinstance(c, int | float):
-        return [] if _close(float(g), float(c), rtol=rtol) else [f'{path}: {g!r} != {c!r}']
+        return [] if _close(float(g), float(c), rtol=rtol, atol=_atol(rtol)) else [f'{path}: {g!r} != {c!r}']
     if g is None or c is None:
         # pandas to_json writes NaN as null
         gv = math.nan if g is None else g

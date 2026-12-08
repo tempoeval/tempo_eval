@@ -219,3 +219,33 @@ errors in the goldens, fixed deliberately in the new code with new tests):
    semantics stay.
 3. Full golden set as GitHub pre-release asset: **yes** (only data/markdown, no figures).
 4. Legacy bugs (two-estimator `IndexError`, MMA `ZeroDivisionError`) get **fixed**.
+
+## 11. Outcome (2026-12-08)
+
+**Equivalence.** Full golden comparison (`tools/golden/compare.py .golden/legacy .golden/new`,
+all 35 report scenarios + API) on Python 3.13 / macOS arm64:
+
+- 33/35 report scenarios and the API JSON match within the comparator rules
+  (`rwc_mdb_c` needed `GAM_ATOL = 1e-9` for confidence bounds of ~1e-6).
+- `fma_small`, `fma_medium`: only `data/*_estimates_dist.{csv,json}` differ. Legacy
+  `items_in_tempo_intervals` sorted a list containing `NaN` tempi, which breaks the bisect
+  sweep and undercounts; the new implementation counts as intended (documented in
+  `docs/changes.rst`, unit test `test_items_in_tempo_intervals_ignores_nan`).
+- Known legacy crashes (`custom_two_estimators`, `custom_three_estimators`) are fixed.
+- Tie order in sorted tables differs between platforms (pandas' unstable sort); the
+  comparator accepts permutations of tied rows only.
+
+**Performance.** Wall-clock per report, one process per report (no `--jobs`), 4 reports
+concurrently, same machine, legacy = v0.1.2 code on Python 3.9 stack:
+
+| Scenario | legacy (s) | new (s) | speedup |
+|---|---:|---:|---:|
+| ballroom XL | 1134 | 484 | 2.3× |
+| gtzan XL | 961 | 430 | 2.2× |
+| fma_medium XL | 1504 | 242 | 6.2× |
+| fma_small XL | 821 | 130 | 6.3× |
+| smc_mirex XL | 245 | 177 | 1.4× |
+| **all 35 scenarios** | **8053** | **3182** | **2.5×** |
+
+With `--jobs 8`, `smc_mirex` L goes from 70 s to 28 s (legacy: 103 s). The remaining time is
+spent almost entirely in matplotlib/pygal rendering, pygam fits and pandas exports.

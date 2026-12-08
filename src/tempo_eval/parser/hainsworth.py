@@ -1,19 +1,19 @@
 import sys
-from os.path import join, exists
+from os.path import exists, join
 from statistics import median
 
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import (
-    create_jam,
-    timestamps_to_bpm,
-    create_tempo_annotation,
-    create_beat_annotation,
-    create_tag_open_annotation,
-    get_bibtex_entry,
-)
 from tempo_eval.evaluation import get_references_path
+from tempo_eval.parser.util import (
+    create_beat_annotation,
+    create_jam,
+    create_tag_open_annotation,
+    create_tempo_annotation,
+    get_bibtex_entry,
+    timestamps_to_bpm,
+)
 
 CORPUS = 'hainsworth'
 CURATOR = jams.Curator(name='Stephen Webley Hainsworth', email='swh21@eng.cam.ac.uk')
@@ -29,7 +29,7 @@ def parse_hainsworth2004(input_audio_dir):
     smkdirs(output_dir)
     input_annotation_file = get_references_path('hainsworth', 'hainsworth2004', 'hainsworth.txt')
 
-    with open(input_annotation_file, mode='r') as file:
+    with open(input_annotation_file) as file:
         lines = file.readlines()
         for line in lines:
             if line.startswith('#'):
@@ -68,7 +68,7 @@ def parse_hainsworth2004(input_audio_dir):
 def _derive_beats(timestamps, meter, downbeat_indices):
     beat_positions = []
     position = int((meter - downbeat_indices[0] + 1) % meter)
-    for i in range(len(timestamps)):
+    for _ in range(len(timestamps)):
         beat_positions.append(position + 1)
         position = (position + 1) % meter
     return [{'timestamp': ts, 'position': pos, 'confidence': 1.0} for ts, pos in zip(timestamps, beat_positions)]

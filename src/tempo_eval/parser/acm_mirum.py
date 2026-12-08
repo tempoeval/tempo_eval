@@ -1,12 +1,12 @@
 import csv
 import sys
-from os.path import join, basename, exists
+from os.path import basename, exists, join
 
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, create_tempo_annotation, get_bibtex_entry
 from tempo_eval.evaluation import get_references_path
+from tempo_eval.parser.util import create_jam, create_tempo_annotation, get_bibtex_entry
 
 ACM_MIRUM = 'acm_mirum'
 
@@ -21,7 +21,7 @@ def parse_percival2014(input_audio_dir):
     output_dir = get_references_path('acm_mirum', 'jams')
     smkdirs(output_dir)
     input_annotation_file = get_references_path('acm_mirum', 'percival2014', 'acm_mirum_tempos.mf')
-    with open(input_annotation_file, mode='r') as file:
+    with open(input_annotation_file) as file:
         reader = csv.reader(file, delimiter='\t')
         for row in reader:
             filename = basename(row[0])
@@ -38,7 +38,7 @@ def parse_percival2014(input_audio_dir):
 def parse_peeters2012(input_audio_dir):
     output_dir = get_references_path('acm_mirum', 'jams')
     input_annotation_file = get_references_path('acm_mirum', 'peeters2012', 'acm-mirum2012-testset.txt')
-    with open(input_annotation_file, mode='r') as file:
+    with open(input_annotation_file) as file:
         reader = csv.reader(file, delimiter='\t')
         for row in reader:
             if row[0].startswith('REF'):

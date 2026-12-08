@@ -34,21 +34,21 @@ import logging
 import math
 import sys
 from os import walk
-from os.path import join, exists
+from os.path import exists, join
 
 import jams
-import pandas as pd
 import numpy as np
+import pandas as pd
 from jams.util import smkdirs
 
 from tempo_eval.evaluation import get_references_path
 from tempo_eval.parser.util import (
-    create_jam,
-    timestamps_to_bpm,
-    create_tempo_annotation,
     create_beat_annotation,
-    get_bibtex_entry,
+    create_jam,
     create_tag_open_annotation,
+    create_tempo_annotation,
+    get_bibtex_entry,
+    timestamps_to_bpm,
 )
 
 
@@ -76,7 +76,7 @@ def parse_goto(input_audio_dir, corpus, publication, metadata_parser):
     if exists(metadata_file):
         metadata_df = metadata_parser(metadata_file)
 
-    with open(copyright_note_file, mode='r') as f:
+    with open(copyright_note_file) as f:
         copyright_note = f.read()
 
     for dirpath, _, filenames in walk(input_annotation_dir):
@@ -92,11 +92,11 @@ def parse_goto(input_audio_dir, corpus, publication, metadata_parser):
                     artist = metadata_df.artist.at[id]
                     title = metadata_df.title.at[id]
                 jam = create_jam(filename, input_audio_dir, artist=artist, title=title)
-            with open(join(dirpath, filename), mode='r') as file:
+            with open(join(dirpath, filename)) as file:
                 lines = file.readlines()
 
                 meter, note_length = _extract_time_signature(lines)
-                logging.debug('Signature: {}/{}'.format(meter, note_length))
+                logging.debug(f'Signature: {meter}/{note_length}')
 
                 beats = []
                 for line in lines:
@@ -121,7 +121,7 @@ def parse_goto(input_audio_dir, corpus, publication, metadata_parser):
                     tempo = float(metadata_df.tempo[id])
                     jam.annotations.append(_create_original_goto_tempo_annotation(tempo, corpus, copyright_note))
                 # since we know the signature, toss it in there as tag_open
-                tags = ['{}/{}'.format(meter, note_length)]
+                tags = [f'{meter}/{note_length}']
                 # if we have tags, add them
                 if metadata_df is not None and 'tags' in metadata_df.columns:
                     tags.extend(metadata_df.tags[id])
@@ -145,7 +145,7 @@ def _ticks_to_beat_position(ticks, meter, note_length):
         elif note_length == 8:
             position = ticks // 24 + 1
         else:
-            logging.warning("Don't know what to do with time signature {}/{}".format(meter, note_length))
+            logging.warning(f"Don't know what to do with time signature {meter}/{note_length}")
     else:
         position = 1
     return position
@@ -155,7 +155,7 @@ def _piece_to_id(piece):
     if isinstance(piece, str):
         no_no = piece.replace('No. ', '')
         try:
-            return '{:03d}'.format(int(no_no))
+            return f'{int(no_no):03d}'
         except ValueError:
             return '0' + no_no
     else:

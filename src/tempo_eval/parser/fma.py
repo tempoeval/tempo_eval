@@ -2,15 +2,15 @@ import argparse
 import ast
 import os
 import sys
-from os.path import join, exists, dirname
+from os.path import dirname, exists, join
 
 import audioread
 import jams
 import pandas as pd
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, get_bibtex_entry, create_tag_fma_genre_annotation
 from tempo_eval.evaluation import get_references_path
+from tempo_eval.parser.util import create_jam, create_tag_fma_genre_annotation, get_bibtex_entry
 
 
 def parse():
@@ -48,7 +48,7 @@ def parse():
         # read real duration of sample, not whole track
         duration = _read_duration(track_id, input_audio_dir)
 
-        jams_file = join(jams_dir, '{:06d}'.format(track_id)[0:3], '{:06d}.jams'.format(track_id))
+        jams_file = join(jams_dir, f'{track_id:06d}'[0:3], f'{track_id:06d}.jams')
         smkdirs(dirname(jams_file))
         if exists(jams_file):
             jam = jams.load(jams_file)
@@ -69,13 +69,13 @@ def parse():
 
 
 def _read_duration(track_id, input_audio_dir):
-    audio_file = join(input_audio_dir, '{:06d}'.format(track_id)[0:3], '{:06d}.mp3'.format(track_id))
+    audio_file = join(input_audio_dir, f'{track_id:06d}'[0:3], f'{track_id:06d}.mp3')
     duration = 30.0
     try:
         with audioread.audio_open(audio_file) as file:
             duration = file.duration
-    except:
-        print('Failed to read audio file {}'.format(audio_file), file=sys.stderr)
+    except Exception:
+        print(f'Failed to read audio file {audio_file}', file=sys.stderr)
     return duration
 
 
@@ -136,8 +136,8 @@ def _create_genre_annotation(genre, corpus='', version='', annotation_tools='', 
             annotator = {'bibtex': entry}
         else:
             print(
-                "Failed to find bibtex entry for cite-key '{}'. "
-                'Please make sure it occurs in file tempo_eval/references.bib.'.format(bibtex)
+                f"Failed to find bibtex entry for cite-key '{bibtex}'. "
+                'Please make sure it occurs in file tempo_eval/references.bib.'
             )
     tag.annotation_metadata = jams.AnnotationMetadata(
         corpus=corpus,

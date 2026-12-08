@@ -7,10 +7,9 @@ from __future__ import annotations
 import logging
 import math
 import os
+import sys
 from collections.abc import Callable, Iterable, Iterator
 from os.path import basename, isdir, join
-
-import sys
 from statistics import mean, median, stdev
 
 import jams

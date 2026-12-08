@@ -1,6 +1,6 @@
 import re
 from os import remove
-from os.path import join, exists
+from os.path import exists, join
 
 import jams
 import pytest
@@ -293,7 +293,7 @@ def test_convert2jams_template(script_runner, tmpdir):
     assert jam.annotations['tempo'][0]['data'][0].value == 10.5
 
     remove(test)
-    with open(template, mode='r', encoding='utf-8') as f:
+    with open(template, encoding='utf-8') as f:
         template_string = f.read()
 
     no_corpus_template = join(str(tmpdir), 'no_corpus.jams')

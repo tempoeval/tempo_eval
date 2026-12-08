@@ -1,18 +1,18 @@
 import logging
 import sys
 from os import walk
-from os.path import join, exists
+from os.path import exists, join
 
 import jams
 from jams.util import smkdirs
 
 from tempo_eval.evaluation import get_references_path
 from tempo_eval.parser.util import (
+    create_beat_annotation,
     create_jam,
-    timestamps_to_bpm,
     create_tempo_annotation,
     get_bibtex_entry,
-    create_beat_annotation,
+    timestamps_to_bpm,
 )
 
 HJDB = 'hjdb'
@@ -32,7 +32,7 @@ def parse_boeck2019(input_audio_dir):
         for filename in [f for f in filenames if f.endswith('.beats')]:
             jams_file = join(output_dir, filename.replace('.beats', '.jams'))
             if exists(jams_file):
-                logging.warning('Adding to an existing jams file: {}, {}'.format(jams_file, filename))
+                logging.warning(f'Adding to an existing jams file: {jams_file}, {filename}')
                 jam = jams.load(jams_file)
             else:
                 jam = create_jam(
@@ -43,17 +43,17 @@ def parse_boeck2019(input_audio_dir):
 
             # we assume these derived BPM values are by S. Böck.
             bpm_file = filename.replace('.beats', '.bpm')
-            with open(join(dirpath, bpm_file), mode='r') as file:
+            with open(join(dirpath, bpm_file)) as file:
                 line = file.readline()
                 if line:
                     tempo = float(line)
                 else:
-                    print('Empty file, assuming tempo 0: {}'.format(bpm_file), file=sys.stderr)
+                    print(f'Empty file, assuming tempo 0: {bpm_file}', file=sys.stderr)
                     tempo = 0.0
                 jam.annotations.append(_create_boeck2019_tempo_annotation(tempo))
 
             # we assume the beat annotations are by J. Hockman
-            with open(join(dirpath, filename), mode='r') as file:
+            with open(join(dirpath, filename)) as file:
                 lines = file.readlines()
                 beats = []
                 for line in lines:

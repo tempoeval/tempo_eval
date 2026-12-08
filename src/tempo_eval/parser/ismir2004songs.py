@@ -1,12 +1,12 @@
 import csv
 import sys
-from os.path import join, exists, dirname
+from os.path import dirname, exists, join
 
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, create_tempo_annotation, get_bibtex_entry
 from tempo_eval.evaluation import get_references_path
+from tempo_eval.parser.util import create_jam, create_tempo_annotation, get_bibtex_entry
 
 
 def parse(*args, **kwargs):
@@ -17,7 +17,7 @@ def parse(*args, **kwargs):
 def parse_ismir2004(input_audio_dir):
     output_dir = get_references_path('ismir2004songs', 'jams')
     input_annotation_file = get_references_path('ismir2004songs', 'ismir2004', 'ismir2004_songs_tempos.mf')
-    with open(input_annotation_file, mode='r') as file:
+    with open(input_annotation_file) as file:
         reader = csv.reader(file, delimiter='\t')
         for row in reader:
             artist, release, title = _artist_release_title(row[0])

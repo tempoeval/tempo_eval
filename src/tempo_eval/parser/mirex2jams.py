@@ -2,12 +2,12 @@ import argparse
 import sys
 import traceback
 from os import walk
-from os.path import join, exists
+from os.path import exists, join
 
 import jams
 
-from tempo_eval.parser.util import create_tempo_annotation, create_jam, get_base, create_annotator
 from tempo_eval.evaluation import get_estimates_path
+from tempo_eval.parser.util import create_annotator, create_jam, create_tempo_annotation, get_base
 
 
 def parse():
@@ -33,7 +33,7 @@ def parse():
 def parse_mirex(args):
     working_dir = get_estimates_path(args.corpus, args.input)
     if not exists(working_dir):
-        print('Input directory does not exists: {}'.format(working_dir), file=sys.stderr)
+        print(f'Input directory does not exists: {working_dir}', file=sys.stderr)
     else:
         input_audio_dir = args.input_audio
         for dirpath, _, filenames in walk(working_dir):
@@ -45,14 +45,14 @@ def parse_mirex(args):
                 else:
                     jams_file = input_file + '.jams'
                 try:
-                    with open(input_file, 'r', encoding='utf-8') as f:
+                    with open(input_file, encoding='utf-8') as f:
                         line = f.readline()
                         splits = line.split()
                         T1 = float(splits[0])
                         T2 = float(splits[1])
                         ST1 = float(splits[2])
                         if T2 < T1:
-                            print('Warning: T2({}) is less than T1({}).'.format(T2, T1))
+                            print(f'Warning: T2({T2}) is less than T1({T1}).')
                         if exists(jams_file):
                             jam = jams.load(jams_file)
                         else:
@@ -71,7 +71,7 @@ def parse_mirex(args):
                         jam.save(jams_file)
                 except Exception as e:
                     print(
-                        'An error occurred when trying to convert {}: {} {}'.format(input_file, type(e).__name__, e),
+                        f'An error occurred when trying to convert {input_file}: {type(e).__name__} {e}',
                         file=sys.stderr,
                     )
                     print(traceback.format_exc(), file=sys.stderr)

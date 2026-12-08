@@ -1,59 +1,59 @@
 import math
+from math import isnan
 from os.path import join
 
 import jams
-import pytest
 import numpy as np
+import pytest
 from pytest import approx
-from math import isnan
 
 from tempo_eval.evaluation import (
-    list_reference_corpus_names,
-    read_reference_annotations,
-    read_estimate_annotations,
-    significant_difference,
-    fraction_lt_thresholds,
     ACC1,
-    is_single_bpm,
-    is_mirex_style,
-    equal1,
-    equal2,
-    p_score,
-    one_correct,
-    both_correct,
+    APE1,
+    APE2,
+    PE1,
+    PE2,
     ape1,
     ape2,
-    list_estimate_corpus_names,
-    read_annotations,
-    read_reference_tags,
-    item_ids_for_differing_annotations,
-    extract_tempi_and_salience,
-    extract_c_var_from_beats,
-    items_lt_c_var,
-    items_in_tempo_intervals,
-    items_per_tag,
     basic_statistics,
-    sweet_octave,
+    both_correct,
+    equal1,
+    equal2,
+    extract_c_var_from_beats,
+    extract_tempi_and_salience,
     extract_tempo,
+    fraction_lt_thresholds,
+    is_mirex_style,
+    is_single_bpm,
+    item_ids_for_differing_annotations,
+    items_in_tempo_intervals,
+    items_lt_c_var,
+    items_per_tag,
+    list_estimate_corpus_names,
+    list_reference_corpus_names,
+    one_correct,
+    p_score,
     pe1,
     pe2,
-    PE1,
-    APE2,
-    PE2,
-    APE1,
+    read_annotations,
+    read_estimate_annotations,
+    read_reference_annotations,
+    read_reference_tags,
+    significant_difference,
+    sweet_octave,
 )
 
 
 def test_list_reference_corpus_names():
     references = list_reference_corpus_names()
-    print('Built-in reference datasets: {}'.format(references))
+    print(f'Built-in reference datasets: {references}')
     assert len([e for e in references if e.startswith('.')]) == 0
     assert 'gtzan' in references
 
 
 def test_list_estimate_corpus_names():
     references = list_estimate_corpus_names()
-    print('Built-in estimates: {}'.format(references))
+    print(f'Built-in estimates: {references}')
     assert len([e for e in references if e.startswith('.')]) == 0
     assert 'gtzan' in references
 
@@ -98,7 +98,7 @@ def test_read_annotations(tmpdir):
     annotations = read_annotations(dir)['tempo']
     assert ['1.0'] == list(annotations.keys())
     assert {'jam0.jams', 'jam1.jams'} == set(annotations['1.0'].keys())
-    assert type(annotations['1.0']['jam0.jams']) == jams.Annotation
+    assert type(annotations['1.0']['jam0.jams']) is jams.Annotation
     assert annotations['1.0']['jam0.jams']['data'][0].value == 100
     assert annotations['1.0']['jam1.jams']['data'][0].value == 200
 
@@ -333,8 +333,8 @@ def test_significant_difference():
 
 def test_extract_tempi_and_salience():
     references = read_reference_annotations('giantsteps_tempo', validate=False)['tempo']
-    for name, items in references.items():
-        for item_id, annotation in items.items():
+    for items in references.values():
+        for annotation in items.values():
             tempo = extract_tempi_and_salience(annotation)
             assert len(tempo) == 3
             assert tempo[0] < tempo[1]
@@ -428,3 +428,18 @@ def test_sweet_octave():
     octave, percentage = sweet_octave(tempi)
     assert octave == 91
     assert percentage == approx(0.7134670487)
+
+
+def test_items_in_tempo_intervals_ignores_nan():
+    from tempo_eval.statistics import items_in_tempo_intervals
+
+    def annotation(tempo):
+        a = jams.Annotation(namespace='tempo')
+        a.append(time=0.0, duration=0.0, value=tempo, confidence=1.0)
+        return a
+
+    annotation_set = {
+        'v': {'a': annotation(100.0), 'b': annotation(float('nan')), 'c': annotation(104.0), 'd': annotation(50.0)}
+    }
+    result = items_in_tempo_intervals(annotation_set, intervals=[(95, 105), (40, 60), (200, 210)])
+    assert result == {'v': [{'a', 'c'}, {'d'}, set()]}

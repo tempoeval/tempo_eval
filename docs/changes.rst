@@ -27,6 +27,11 @@ Reports and evaluation results are unchanged, except for cosmetic differences
 - Fixed crashes when generating reports for user-provided estimates without
   references (two estimators: ``IndexError``; all estimator names sharing the same
   prefix: ``ZeroDivisionError``).
+- Fixed the smoothed tempo distribution ("Percentage of values in tempo interval")
+  for annotation sets that contain ``NaN`` tempi (e.g. some estimates for
+  ``fma_small`` and ``fma_medium``): ``NaN`` values broke the sorted search and caused
+  too few values to be counted. ``items_in_tempo_intervals`` now ignores ``NaN``
+  values as intended.
 - CI with GitHub Actions: lint, tests on Linux and macOS, golden report comparison
   against the outputs of v0.1.2, documentation and package builds.
 

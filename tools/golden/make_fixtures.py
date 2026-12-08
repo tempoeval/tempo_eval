@@ -9,7 +9,7 @@ Usage: python tools/golden/make_fixtures.py [OUT_DIR]
 import os
 import shutil
 import sys
-from os.path import join, dirname, abspath
+from os.path import abspath, dirname, join
 
 import jams
 import numpy as np
@@ -78,7 +78,7 @@ def new_corpus(out):
     n = 40
     ref_tempi = np.round(rng.uniform(55, 210, n), 2)
     for i in range(n):
-        item = 'track_{:03d}.jams'.format(i)
+        item = f'track_{i:03d}.jams'
         t = ref_tempi[i]
         refs = [
             _tempo_annotation([t], corpus, '1.0', bibtex='@article{ref1, title={Ref One}, year={2001}}'),
@@ -113,7 +113,7 @@ def estimators_only(out, name, versions):
     rng = np.random.RandomState(len(versions))
     corpus = name
     for i in range(25):
-        item = 'song{:02d}.jams'.format(i)
+        item = f'song{i:02d}.jams'
         base = rng.uniform(70, 180)
         anns = []
         for j, v in enumerate(versions):

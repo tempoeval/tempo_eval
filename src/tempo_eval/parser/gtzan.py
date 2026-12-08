@@ -1,13 +1,13 @@
 import csv
 import sys
 from os import walk
-from os.path import join, basename, dirname, exists
+from os.path import basename, dirname, exists, join
 
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, timestamps_to_bpm, create_tempo_annotation, get_bibtex_entry
 from tempo_eval.evaluation import get_references_path
+from tempo_eval.parser.util import create_jam, create_tempo_annotation, get_bibtex_entry, timestamps_to_bpm
 
 GTZAN = 'GTZAN'
 
@@ -71,7 +71,7 @@ def parse_percival2014(input_audio_dir):
     output_dir = get_references_path('gtzan', 'jams')
     input_annotation_file = get_references_path('gtzan', 'percival2014', 'genres_tempos.mf')
 
-    with open(input_annotation_file, mode='r') as file:
+    with open(input_annotation_file) as file:
         reader = csv.reader(file, delimiter='\t')
         for row in reader:
             filename = basename(row[0])
@@ -89,7 +89,7 @@ def parse_tzanetakis2013(input_audio_dir):
     output_dir = get_references_path('gtzan', 'jams')
     input_annotation_file = get_references_path('gtzan', 'tzanetakis2013', 'genres_tempos.mf')
 
-    with open(input_annotation_file, mode='r') as file:
+    with open(input_annotation_file) as file:
         reader = csv.reader(file, delimiter='\t')
         for row in reader:
             genre = basename(dirname(row[0])).replace('hiphop', 'hip-hop')  # to please tag_gtzan namespace

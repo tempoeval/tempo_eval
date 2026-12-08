@@ -1,13 +1,13 @@
 import argparse
 import csv
 import sys
-from os.path import join, exists, dirname, basename
+from os.path import basename, dirname, exists, join
 
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_tempo_annotation, create_jam, create_annotator
 from tempo_eval.evaluation import get_estimates_path
+from tempo_eval.parser.util import create_annotator, create_jam, create_tempo_annotation
 
 
 def parse():
@@ -35,12 +35,12 @@ def parse():
 def parse_mf(args):
     input_annotation_file = get_estimates_path(args.corpus, dirname(args.input), basename(args.input))
     if not exists(input_annotation_file):
-        print('Input file does not exists: {}'.format(input_annotation_file), file=sys.stderr)
+        print(f'Input file does not exists: {input_annotation_file}', file=sys.stderr)
     else:
         input_audio_dir = args.input_audio
         output_dir = dirname(input_annotation_file)
 
-        with open(input_annotation_file, mode='r') as file:
+        with open(input_annotation_file) as file:
             reader = csv.reader(file, delimiter='\t')
             for row in reader:
                 if args.flatten:

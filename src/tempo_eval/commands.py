@@ -8,7 +8,7 @@ import json
 import logging
 import os
 from os import walk
-from os.path import exists, isfile, dirname, splitext, join, basename
+from os.path import basename, dirname, exists, isfile, join, splitext
 
 import audioread
 import jams
@@ -213,10 +213,10 @@ License: ISC License
 
     logging.getLogger().setLevel(level)
     logging.basicConfig(format=log_format)
-    logging.debug('Log level: {}'.format(level))
+    logging.debug(f'Log level: {level}')
 
     if args.template:
-        logging.debug('Using provided annotation metadata template: {}'.format(args.template))
+        logging.debug(f'Using provided annotation metadata template: {args.template}')
         annotation_metadata = _read_annotation_metadata_template(args.template, args.verbose)
         if isinstance(annotation_metadata, int):
             return annotation_metadata
@@ -233,8 +233,8 @@ License: ISC License
 
         bibtex = args.bibtex
         if exists(bibtex) and isfile(bibtex):
-            logging.info('Reading bibtex from file {} ...'.format(bibtex))
-            with open(bibtex, 'r', encoding='utf-8') as f:
+            logging.info(f'Reading bibtex from file {bibtex} ...')
+            with open(bibtex, encoding='utf-8') as f:
                 bibtex = f.read()
 
         annotation_metadata = jams.AnnotationMetadata(
@@ -249,7 +249,7 @@ License: ISC License
         )
 
     if not exists(args.input):
-        logging.fatal('Input file/dir does not exists: {}'.format(args.input))
+        logging.fatal(f'Input file/dir does not exists: {args.input}')
         return 2
 
     durations = _read_audio_durations(args.input_audio)
@@ -277,7 +277,7 @@ License: ISC License
 
 
 def _read_audio_durations(audio_dir):
-    logging.info('Reading durations of your audio files from {} ...'.format(audio_dir))
+    logging.info(f'Reading durations of your audio files from {audio_dir} ...')
     durations = {}
     for dirpath, _, filenames in walk(audio_dir):
         for filename in filenames:
@@ -293,45 +293,39 @@ def _read_audio_durations(audio_dir):
             try:
                 with audioread.audio_open(audio_file_name) as file:
                     if name in durations:
-                        logging.warning('Audio file name is not unique: {}'.format(name))
+                        logging.warning(f'Audio file name is not unique: {name}')
                     else:
                         durations[name] = filename, file.duration
-            except:
+            except Exception:
                 # fail (more or less) silently, as some files
                 # may not even be audio files
-                logging.debug('Failed to extract audio duration: {}'.format(audio_file_name))
+                logging.debug(f'Failed to extract audio duration: {audio_file_name}')
 
     return durations
 
 
 def _create_jams_from_dir(input_dir, out_dir, metadata, durations):
-    logging.info('Creating JAMS in {} ...'.format(out_dir))
+    logging.info(f'Creating JAMS in {out_dir} ...')
     for dirpath, _, filenames in walk(input_dir):
         for filename in [f for f in filenames if not f.endswith('.jams') and not f.startswith('.')]:
             input_file = join(dirpath, filename)
-            with open(input_file, 'r', encoding='utf-8') as f:
+            with open(input_file, encoding='utf-8') as f:
                 content = f.read().strip()
 
                 try:
                     # assume single tempo
                     tempo = float(content)
 
-                except:
+                except Exception:
                     try:
                         # assume mirex style tempo
                         splits = content.split()
                         tempo = (float(splits[0]), float(splits[1]), float(splits[2]))
                         if tempo[0] > tempo[1]:
-                            logging.warning(
-                                'T2({t2}) is less than T1({t1}): {input}'.format(
-                                    t1=tempo[0], t2=tempo[1], input=input_file
-                                )
-                            )
-                    except:
+                            logging.warning(f'T2({tempo[1]}) is less than T1({tempo[0]}): {input_file}')
+                    except Exception:
                         logging.error(
-                            'Failure to parse. Use either a single tempo or MIREX style formatting: {}'.format(
-                                input_file
-                            )
+                            f'Failure to parse. Use either a single tempo or MIREX style formatting: {input_file}'
                         )
                         continue
 
@@ -348,8 +342,8 @@ def _create_jams_from_dir(input_dir, out_dir, metadata, durations):
 
 
 def _create_jams_from_file(input_file, output_dir, metadata, durations, flatten):
-    logging.info('Creating JAMS in {} ...'.format(output_dir))
-    with open(input_file, mode='r') as file:
+    logging.info(f'Creating JAMS in {output_dir} ...')
+    with open(input_file) as file:
         if input_file.lower().endswith('.json'):
             d = json.load(file)
             for name, tempo in d.items():
@@ -379,18 +373,18 @@ def _create_jams_from_file(input_file, output_dir, metadata, durations, flatten)
                         return ret
 
                 except Exception as e:
-                    logging.error('Failed to create jam for row ({}): {}'.format(str(e), row))
+                    logging.error(f'Failed to create jam for row ({str(e)}): {row}')
 
 
 def _create_jam(out_dir, durations, name, tempo, annotation_metadata):
     jams_file = join(out_dir, name + '.jams')
-    logging.debug('Creating jam for {name} and {tempo}: {jam}'.format(name=name, tempo=tempo, jam=jams_file))
+    logging.debug(f'Creating jam for {name} and {tempo}: {jams_file}')
 
     if splitext(name)[1]:
-        logging.warning('Name contains extension: {}'.format(name))
+        logging.warning(f'Name contains extension: {name}')
 
     if exists(jams_file):
-        logging.error('JAMS file already exists: {}'.format(jams_file))
+        logging.error(f'JAMS file already exists: {jams_file}')
         return 2
 
     jam = jams.JAMS()
@@ -403,10 +397,10 @@ def _create_jam(out_dir, durations, name, tempo, annotation_metadata):
                 annotation.append(time=0.0, duration='nan', value=tempo[0], confidence=tempo[2])
                 annotation.append(time=0.0, duration='nan', value=tempo[1], confidence=1.0 - tempo[2])
             else:
-                logging.error('Ignoring tempo annotations. Unknown format ({}): {}'.format(tempo, name))
+                logging.error(f'Ignoring tempo annotations. Unknown format ({tempo}): {name}')
                 return
-        except:
-            logging.error('Ignoring tempo annotations. Unknown format ({}): {}'.format(tempo, name))
+        except Exception:
+            logging.error(f'Ignoring tempo annotations. Unknown format ({tempo}): {name}')
             return 0
 
     annotation.annotation_metadata = annotation_metadata
@@ -417,7 +411,7 @@ def _create_jam(out_dir, durations, name, tempo, annotation_metadata):
         jam.file_metadata.duration = duration
         jam.file_metadata.identifiers = {'file': audio_file_name}
     else:
-        logging.warning('Audio duration not found. Using dummy value (9999): {}'.format(name))
+        logging.warning(f'Audio duration not found. Using dummy value (9999): {name}')
         jam.file_metadata.duration = 9999.0
 
     jam.save(jams_file)
@@ -425,11 +419,11 @@ def _create_jam(out_dir, durations, name, tempo, annotation_metadata):
 
 def _read_annotation_metadata_template(template, verbose):
     if not exists(template):
-        logging.fatal('Annotation metadata template file does not exists: {}'.format(template))
+        logging.fatal(f'Annotation metadata template file does not exists: {template}')
         return 2
 
     if not isfile(template):
-        logging.fatal('Annotation metadata template is not a file: {}'.format(template))
+        logging.fatal(f'Annotation metadata template is not a file: {template}')
         return 2
 
     try:
@@ -446,9 +440,7 @@ def _read_annotation_metadata_template(template, verbose):
         return metadata
 
     except Exception as e:
-        logging.fatal(
-            'Failed to extract annotation metadata from template file: {}\nError: {}'.format(template, str(e))
-        )
+        logging.fatal(f'Failed to extract annotation metadata from template file: {template}\nError: {str(e)}')
         if verbose:
             raise e
         else:

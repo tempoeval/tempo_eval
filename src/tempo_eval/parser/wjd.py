@@ -1,19 +1,19 @@
 import csv
 import sys
 from os import walk
-from os.path import join, exists
+from os.path import exists, join
 
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import (
-    create_jam,
-    timestamps_to_bpm,
-    create_tempo_annotation,
-    create_beat_annotation,
-    get_bibtex_entry,
-)
 from tempo_eval.evaluation import get_references_path
+from tempo_eval.parser.util import (
+    create_beat_annotation,
+    create_jam,
+    create_tempo_annotation,
+    get_bibtex_entry,
+    timestamps_to_bpm,
+)
 
 WJD = 'wjd'
 
@@ -35,7 +35,7 @@ def parse_pfleiderer2017(input_audio_dir):
                 jam = jams.load(jams_file)
             else:
                 jam = create_jam(filename, input_audio_dir, artist=artist, title=title)
-            with open(join(dirpath, filename), mode='r') as file:
+            with open(join(dirpath, filename)) as file:
                 reader = csv.reader(file)
                 beats = []
                 meter = 1

@@ -1,12 +1,12 @@
 import csv
 import sys
-from os.path import join, exists
+from os.path import exists, join
 
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, create_tempo_annotation, create_tag_open_annotation, get_bibtex_entry
 from tempo_eval.evaluation import get_references_path
+from tempo_eval.parser.util import create_jam, create_tag_open_annotation, create_tempo_annotation, get_bibtex_entry
 
 GIANTSTEPS_MTG_KEY = 'GiantSteps MTG Key'
 
@@ -22,12 +22,12 @@ def parse_schreiber2018(input_audio_dir):
     input_annotation_file = get_references_path('giantsteps_mtg_key', 'schreiber2018', 'giantsteps_mtg_tempo.tsv')
     meta_data_file = get_references_path('giantsteps_mtg_key', 'schreiber2018', 'beatport_metadata.txt')
     meta_data = {}
-    with open(meta_data_file, mode='r', encoding='utf-8') as file:
+    with open(meta_data_file, encoding='utf-8') as file:
         reader = csv.DictReader(file, delimiter='\t')
         for row in reader:
             meta_data[row['ID']] = row
 
-    with open(input_annotation_file, mode='r', encoding='utf-8') as file:
+    with open(input_annotation_file, encoding='utf-8') as file:
         reader = csv.reader(file, delimiter='\t')
         for row in reader:
             beatport_id = row[0]

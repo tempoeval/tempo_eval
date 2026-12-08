@@ -320,17 +320,19 @@ def _merge_annotations(existing: dict[str, Annotations], additional: dict[str, A
             continue
         # namespace occurs in both, let's see...
         ex = merged[ns] = existing[ns]
-        for version, items in additional[ns].items():
-            if version in ex:
-                new_version = f'{getpass.getuser()}_{version}'.replace(' ', '_')
+        for annotation_version, items in additional[ns].items():
+            if annotation_version in ex:
+                user = getpass.getuser()
+                new_version = f'{user}_{annotation_version}'.replace(' ', '_')
                 if new_version in ex:
-                    new_version = f'{getpass.getuser()}_{version}_{random.randint(10000, 99999)}'.replace(' ', '_')
+                    new_version = f'{user}_{annotation_version}_{random.randint(10000, 99999)}'.replace(' ', '_')
                 logger.info(
-                    f"Annotations with version '{version}' already exists and will be replaced with '{new_version}'."
+                    f"Annotations with version '{annotation_version}' already exists and will be replaced with "
+                    f"'{new_version}'."
                 )
                 ex[new_version] = items
             else:
-                ex[version] = items
+                ex[annotation_version] = items
     return merged
 
 

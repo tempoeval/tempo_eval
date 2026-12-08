@@ -2,13 +2,10 @@ import os
 import sys
 import warnings
 from os import walk
-from os.path import splitext, join
-from statistics import median, stdev, mean
-from typing import List, Tuple
+from os.path import join, splitext
 
 import audioread
 import jams
-import numpy as np
 import pybtex.database
 
 from tempo_eval._paths import references_bib
@@ -46,7 +43,7 @@ def create_jam(annotation_file_name, audio_base_dir, artist=None, title=None, re
                 jam.file_metadata.duration = duration
                 break
     if jam.file_metadata.duration is None:
-        warnings.warn('Failed to find duration for file {}'.format(annotation_file_name))
+        warnings.warn(f'Failed to find duration for file {annotation_file_name}', stacklevel=2)
     return jam
 
 
@@ -111,8 +108,8 @@ def _get_duration(file_names, base, dirpath):
             with audioread.audio_open(join(dirpath, audio_file_name)) as file:
                 duration = file.duration
                 return audio_file_name, duration
-        except:
-            print('Failed to read audio file {}'.format(audio_file_name), file=sys.stderr)
+        except Exception:
+            print(f'Failed to read audio file {audio_file_name}', file=sys.stderr)
     return None, None
 
 
@@ -144,8 +141,8 @@ def create_annotator(bibtex):
                 entries.append(entry)
             else:
                 print(
-                    "Failed to find bibtex entry for cite-key '{}'. "
-                    'Please make sure it occurs in file tempo_eval/references.bib.'.format(bibtex)
+                    f"Failed to find bibtex entry for cite-key '{bibtex}'. "
+                    'Please make sure it occurs in file tempo_eval/references.bib.'
                 )
         else:
             for b in bibtex:
@@ -154,8 +151,8 @@ def create_annotator(bibtex):
                     entries.append(entry)
                 else:
                     print(
-                        "Failed to find bibtex entry for cite-key '{}'. "
-                        'Please make sure it occurs in file tempo_eval/references.bib.'.format(bibtex)
+                        f"Failed to find bibtex entry for cite-key '{bibtex}'. "
+                        'Please make sure it occurs in file tempo_eval/references.bib.'
                     )
         if len(entries) == 1:
             annotator = {'bibtex': entries[0]}

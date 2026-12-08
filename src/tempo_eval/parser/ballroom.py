@@ -1,20 +1,20 @@
 import csv
 import sys
 from os import walk
-from os.path import join, exists, basename, dirname
+from os.path import basename, dirname, exists, join
 
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import (
-    create_jam,
-    timestamps_to_bpm,
-    create_tempo_annotation,
-    create_beat_annotation,
-    create_tag_open_annotation,
-    get_bibtex_entry,
-)
 from tempo_eval.evaluation import get_references_path
+from tempo_eval.parser.util import (
+    create_beat_annotation,
+    create_jam,
+    create_tag_open_annotation,
+    create_tempo_annotation,
+    get_bibtex_entry,
+    timestamps_to_bpm,
+)
 
 BALLROOM = 'ballroom'
 # duplicates according to http://media.aau.dk/null_space_pursuits/2014/01/ballroom-dataset.html
@@ -54,7 +54,7 @@ def parse_ismir2004(input_audio_dir):
                 jam = jams.load(jams_file)
             else:
                 jam = create_jam(filename, input_audio_dir)
-            with open(join(dirpath, filename), mode='r') as file:
+            with open(join(dirpath, filename)) as file:
                 bpm = float(file.read())
                 jam.annotations.append(_create_ismir2004_tempo_annotation(bpm))
                 jam.save(jams_file)
@@ -72,7 +72,7 @@ def parse_krebs2013(input_audio_dir):
                 jam = jams.load(jams_file)
             else:
                 jam = create_jam(filename, input_audio_dir)
-            with open(join(dirpath, filename), mode='r') as file:
+            with open(join(dirpath, filename)) as file:
                 lines = file.readlines()
                 beats = []
                 for line in lines:
@@ -100,7 +100,7 @@ def parse_krebs2013(input_audio_dir):
 def parse_percival2014(input_audio_dir):
     output_dir = get_references_path('ballroom', 'jams')
     input_annotation_file = get_references_path('ballroom', 'percival2014', 'ballroom_tempos.mf')
-    with open(input_annotation_file, mode='r') as file:
+    with open(input_annotation_file) as file:
         reader = csv.reader(file, delimiter='\t')
         for row in reader:
             genre = basename(dirname(row[0]))

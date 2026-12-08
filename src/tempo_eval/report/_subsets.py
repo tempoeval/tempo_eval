@@ -115,7 +115,8 @@ def print_metric_over_c_var(ctx: ReportContext, base_name: str, metric: Metric, 
                 f'{base_name}_{tempo_ref_name}_{c_var_ref_name}_cv_{metric.name.lower()}',
                 values_df,
                 caption=f'Mean {metric.formatted_name} compared to version {md.to_headline_link(tempo_ref_name)} for '
-                f'tracks with c<sub>var</sub> < τ based on beat annotations from {md.to_headline_link(tempo_ref_name)}.',
+                f'tracks with c<sub>var</sub> < τ based on beat annotations from '
+                f'{md.to_headline_link(tempo_ref_name)}.',  # historic: names the tempo reference
                 y_axis_label=y_axis_label,
             )
 

@@ -1,12 +1,12 @@
 import json
 from os import walk
-from os.path import join, exists
+from os.path import exists, join
 
 import jams
 from jams.util import smkdirs
 
-from tempo_eval.parser.util import create_jam, create_tempo_annotation, get_bibtex_entry
 from tempo_eval.evaluation import get_references_path
+from tempo_eval.parser.util import create_jam, create_tempo_annotation, get_bibtex_entry
 
 GIANT_STEPS_TEMPO = 'GiantSteps Tempo'
 
@@ -34,7 +34,7 @@ def parse_schreiber2018():
     output_dir = get_references_path('giantsteps_tempo', 'jams')
     input_annotation_file = get_references_path('giantsteps_tempo', 'schreiber2018', 'gs_new.json')
 
-    with open(input_annotation_file, mode='r', encoding='utf-8') as file:
+    with open(input_annotation_file, encoding='utf-8') as file:
         data = json.load(file)['data']
         for beatport_id, values in data.items():
             filename = beatport_id + '.LOFI.jams'

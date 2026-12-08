@@ -1,6 +1,6 @@
 import logging
 import sys
-from os.path import join, exists
+from os.path import exists, join
 from statistics import median
 
 import jams
@@ -9,16 +9,16 @@ import pandas as pd
 from jams.util import smkdirs
 from scipy.io import loadmat
 
+from tempo_eval.evaluation import get_references_path
 from tempo_eval.parser.util import (
+    create_beat_annotation,
     create_jam,
-    timestamps_to_bpm,
+    create_tag_open_annotation,
     create_tempo_annotation,
     get_bibtex_entry,
-    create_tag_open_annotation,
-    create_beat_annotation,
     inter_timestamp_intervals,
+    timestamps_to_bpm,
 )
-from tempo_eval.evaluation import get_references_path
 
 KLAPURI = 'klapuri'
 
@@ -43,7 +43,7 @@ def parse_klapuri2006(input_audio_dir):
     # EULA from TUT
     eula_file = get_references_path('klapuri', 'klapuri2006', 'EULA.txt')
 
-    with open(eula_file, mode='r') as f:
+    with open(eula_file) as f:
         eula = f.read()
 
     mapping = pd.read_csv(mapping_file, sep='\t', names=['title', 'file'])
@@ -101,7 +101,7 @@ def parse_klapuri2006(input_audio_dir):
         jams_file = join(output_dir, row.file + '.jams')
         audio_file = row.file + '.wav'
         if exists(jams_file):
-            logging.warning('Adding to an existing jams file: {}, {}'.format(jams_file, row))
+            logging.warning(f'Adding to an existing jams file: {jams_file}, {row}')
             jam = jams.load(jams_file)
         else:
             jam = create_jam(audio_file, input_audio_dir, artist=row.artist, title=row.title)
@@ -129,7 +129,7 @@ def parse_klapuri2006(input_audio_dir):
 def derive_tags(beats_per_measure, genre, stability):
     tags = [genre]
     if beats_per_measure > 1:
-        tags.append('{} beats/measure'.format(beats_per_measure))
+        tags.append(f'{beats_per_measure} beats/measure')
     else:
         tags.append('unkown meter')
     for s in stability:
