@@ -61,13 +61,7 @@ jobs:
           python-version: ${{ matrix.python }}
           enable-cache: true
       - name: Install
-        # --locked for supported versions; pre-release Pythons may need a fresh resolution
-        run: |
-          if [ "${{ matrix.experimental }}" = "true" ]; then
-            uv sync --python ${{ matrix.python }} --prerelease=allow || uv sync --python ${{ matrix.python }} --upgrade
-          else
-            uv sync --locked --python ${{ matrix.python }}
-          fi
+        run: uv sync --locked --python ${{ matrix.python }}
       - name: Unit tests
         run: uv run pytest -n auto -m "not golden" --cov --cov-report=xml --junitxml=pytest-${{ matrix.python }}-${{ matrix.os }}.xml
       - uses: codecov/codecov-action@v7
