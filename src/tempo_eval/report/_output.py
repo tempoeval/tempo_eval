@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import logging
 import os
+import pickle
 from collections.abc import Callable, Iterable
 from concurrent.futures import Executor, Future, ProcessPoolExecutor
 from functools import cache
@@ -277,15 +278,26 @@ class FigureRenderer:
             self._executor.shutdown(wait=True, cancel_futures=exc_type is not None)
 
     def submit(self, fn: Callable, *args, **kwargs) -> None:
-        future = self._executor.submit(fn, *args, **kwargs)
         if isinstance(self._executor, _ImmediateExecutor):
-            future.result()  # raise immediately, like the historic implementation
-        self._futures.append(future)
+            # raise immediately, like the historic implementation
+            self._executor.submit(fn, *args, **kwargs).result()
+            return
+        # Pickle the job *now*: ProcessPoolExecutor pickles arguments later in a feeder thread,
+        # while the main thread may still be using the same DataFrames (e.g. exporting them).
+        # pandas is not thread-safe, so this could send corrupted data to the worker.
+        payload = pickle.dumps((fn, args, kwargs), protocol=pickle.HIGHEST_PROTOCOL)
+        self._futures.append(self._executor.submit(_run_pickled, payload))
 
     def wait(self) -> None:
         futures, self._futures = self._futures, []
         for future in futures:
             future.result()
+
+
+def _run_pickled(payload: bytes):
+    """Run a job pickled by :py:meth:`FigureRenderer.submit` (worker entry point)."""
+    fn, args, kwargs = pickle.loads(payload)
+    return fn(*args, **kwargs)
 
 
 def _init_worker(log_level: int) -> None:

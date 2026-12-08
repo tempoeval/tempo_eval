@@ -328,3 +328,22 @@ def test_default_jobs(monkeypatch):
     assert default_jobs() == 4
     monkeypatch.setattr(_output.os, 'process_cpu_count', lambda: None)
     assert default_jobs() == 1
+
+
+def test_figure_renderer_snapshots_arguments(tmpdir):
+    # jobs must see the data as it was when submitted, even if the caller changes it afterwards
+    import pandas as pd
+
+    from tempo_eval.report._output import FigureRenderer, export_data
+
+    output_dir = str(tmpdir)
+    with FigureRenderer(jobs=2) as renderer:
+        for i in range(20):
+            df = pd.DataFrame({'a': range(100), 'b': range(100)})
+            renderer.submit(export_data, f'job{i}', df, output_dir, ('csv',))
+            df.columns = [0, 1]  # mutate right after submission
+            df.iloc[:, :] = -1
+    for i in range(20):
+        written = pd.read_csv(join(output_dir, 'data', f'job{i}.csv'), index_col=0)
+        assert list(written.columns) == ['a', 'b']
+        assert written['a'].tolist() == list(range(100))
