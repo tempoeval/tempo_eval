@@ -82,6 +82,22 @@ Valid values are ``S``, ``M``, and ``L`` (the default).
 ``XL`` is reserved for experimental use.
 
 
+Parallel Execution
+------------------
+
+Rendering figures and fitting generalized additive models dominates the
+runtime of large reports. By default, tempo_eval uses one worker process per
+CPU for these tasks. Use ``--jobs`` to change the number of worker processes:
+
+.. code-block:: console
+
+    $ tempo_eval --jobs 4
+
+The generated reports do not depend on the number of jobs.
+When calling :py:func:`~tempo_eval.print_report` from Python, pass ``jobs=...``
+(the default is ``1``).
+
+
 Custom Datasets
 ---------------
 

@@ -6,6 +6,7 @@ import argparse
 import csv
 import json
 import logging
+import os
 from os import walk
 from os.path import exists, isfile, dirname, splitext, join, basename
 
@@ -13,7 +14,6 @@ import audioread
 import jams
 from jams.util import smkdirs
 
-from tempo_eval import version
 from tempo_eval.report import Size, print_report
 from tempo_eval.version import version
 
@@ -99,6 +99,15 @@ License: ISC License
         required=False,
     )
 
+    parser.add_argument(
+        '-j',
+        '--jobs',
+        type=int,
+        default=os.process_cpu_count() or 1,
+        help='Number of worker processes used to render figures and fit models (default: number of CPUs).',
+        required=False,
+    )
+
     args = parser.parse_args()
 
     if args.verbose:
@@ -111,8 +120,8 @@ License: ISC License
     logging.basicConfig(format=log_format)
     logger = logging.getLogger('tempo_eval')
     logger.setLevel(level)
-    logger.debug('Log level: {}'.format(level))
-    logger.debug('Report size: {}'.format(args.size))
+    logger.debug(f'Log level: {level}')
+    logger.debug(f'Report size: {args.size}')
 
     print_report(
         output_dir=args.dir,
@@ -122,6 +131,7 @@ License: ISC License
         references_dir=args.references,
         format=args.format,
         size=Size[args.size],
+        jobs=args.jobs,
     )
 
 

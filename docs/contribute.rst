@@ -27,7 +27,7 @@ To add new *reference annotations* to the dataset *ballroom*...
    a scientific publication, come up with some other reasonable name.
 2. Place your original annotations (that don't have to be `JAMS
    <https://github.com/marl/jams>`_) into the new folder.
-3. Add code to ``tempo_eval/parser/ballroom.py`` that creates ``.jams``
+3. Add code to ``src/tempo_eval/parser/ballroom.py`` that creates ``.jams``
    files containing *all* known annotations for the dataset. These
    ``.jams`` must be placed into the folder
    ``annotations/references/ballroom/jams/``

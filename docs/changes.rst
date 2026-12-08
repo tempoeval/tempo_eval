@@ -1,6 +1,35 @@
 Changelog
 =========
 
+v0.2.0 (unreleased)
+-------------------
+
+Reports and evaluation results are unchanged, except for cosmetic differences
+(e.g., the order of table rows with identical sort keys).
+
+- Require Python 3.13 or later; support Python 3.14 (3.15 best effort).
+- Packaging with ``pyproject.toml``, `uv <https://docs.astral.sh/uv/>`_ and a
+  lock file; ``src`` layout. Removed ``setup.py``, ``requirements.txt`` and the
+  conda environment.
+- Removed the ``numba`` dependency; metrics are vectorized with numpy instead.
+- Up-to-date dependencies (numpy 2, pandas 2, matplotlib 3.9+, scipy, pygam,
+  statsmodels).
+- Built-in annotations are located via a source checkout or the environment
+  variable ``TEMPO_EVAL_ANNOTATIONS``.
+- Faster report generation: values are extracted and metrics evaluated only once
+  per corpus; figures are rendered and GAMs are fitted in parallel
+  (``tempo_eval --jobs N``, ``print_report(..., jobs=N)``).
+- Internal restructuring: ``tempo_eval.evaluation`` re-exports the public API from
+  the new modules ``tempo_eval.metrics``, ``tempo_eval.annotations`` and
+  ``tempo_eval.statistics``; ``tempo_eval.report`` is a package.
+- Evaluation results per estimator are returned as read-only mappings
+  (``EstimatorResults``) instead of ``dict`` objects.
+- Fixed crashes when generating reports for user-provided estimates without
+  references (two estimators: ``IndexError``; all estimator names sharing the same
+  prefix: ``ZeroDivisionError``).
+- CI with GitHub Actions: lint, tests on Linux and macOS, golden report comparison
+  against the outputs of v0.1.2, documentation and package builds.
+
 v0.1.2
 ------
 

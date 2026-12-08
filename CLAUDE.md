@@ -4,38 +4,49 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-`tempo_eval` hosts versioned reference annotations and algorithm estimates for global tempo estimation corpora (as JAMS files under `annotations/`) plus Python code that evaluates estimates against references and renders comprehensive Markdown/HTML reports (beyond single-figure metrics like Accuracy1). Companion paper: Schreiber, Urbano & Müller, TISMIR 2020.
+`tempo_eval` hosts versioned reference annotations and algorithm estimates for global tempo estimation corpora (as JAMS files under `annotations/`) plus Python code that evaluates estimates against references and renders comprehensive Markdown/HTML reports (beyond single-figure metrics like Accuracy1). Companion paper: Schreiber, Urbano & Müller, TISMIR 2020. The paper state is the `main` branch (v0.1.x); reports must stay numerically identical to it.
 
 ## Commands
 
 ```bash
-pip install -e .[tests,docs]          # dev install (editable install is required so annotations/ resolves, see below)
+uv sync                                          # venv with locked deps (Python 3.13; 3.14 supported, 3.15 best effort)
 
-python -m pytest                       # all tests (slow: some generate full reports)
-python -m pytest tests/test_evaluation.py::test_name   # single test
+uv run pytest -n auto -m "not golden"            # unit tests
+uv run pytest -n auto -m golden                  # golden tests: compare reports/API with legacy outputs
+uv run pytest tests/test_evaluation.py::test_name   # single test
+uvx ruff check && uvx ruff format --check        # lint/format (line length 119, single quotes)
 
-# CI lint (only syntax errors / undefined names fail the build)
-flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+uv run --group docs make -C docs html            # Sphinx docs
 
-cd docs && make html                   # Sphinx docs (Makefile sets NUMBA_DISABLE_JIT=1)
-
-tempo_eval -c gtzan -d OUT_DIR -s S    # generate report for one corpus (sizes S/M/L/XL; -f kramdown|markdown|html)
-tempo_eval -e MY_ESTIMATES -r MY_REFS  # evaluate user-provided JAMS instead of built-in ones
-convert2jams --help                    # convert txt/CSV/TSV/JSON tempo annotations to JAMS
+uv run tempo_eval -c gtzan -d OUT_DIR -s S -j 8  # report for one corpus (sizes S/M/L/XL; -f kramdown|markdown|html; -j worker processes)
+uv run tempo_eval -e MY_ESTIMATES -r MY_REFS     # evaluate user-provided JAMS instead of built-in ones
+uv run convert2jams --help                       # convert txt/CSV/TSV/JSON tempo annotations to JAMS
 ```
 
-CI (`.github/workflows/build-and-test.yml`) runs on Python 3.6/3.7; dependencies are pinned old (`numba<0.45.2`, `llvmlite<0.30.0`), so a modern Python may not install cleanly. Max line length is 119 (`setup.cfg`). Parsers in `tempo_eval/parser/` are excluded from coverage.
+CI: `.github/workflows/ci.yml` (lint, tests on 3.13/3.14 + informational 3.15/macOS, golden, docs, build). Pushing workflow changes over HTTPS needs a token with `workflow` scope; SSH works.
+
+## Golden (characterization) tests
+
+Refactorings must not change report output. `tools/golden/` contains the harness:
+- `generate.py` runs scenarios (corpus reports, index, custom fixtures in `tools/golden/fixtures/`, API JSON) in subprocesses, deterministically (sorted walk, `PYTHONHASHSEED=0`, one BLAS thread).
+- `compare.py` compares trees: numbers ±1 in the last printed digit, CSV/JSON rtol 1e-9, GAM outputs rtol 1e-5, tied table rows may be reordered, `error.json` marks known legacy crashes (a fix is allowed).
+- `tests/golden.tar.xz` is the slimmed CI set (small corpora), produced by `slim.py`; `tests/test_golden.py` extracts and compares it. Set `TEMPO_EVAL_GOLDEN_KEEP=DIR` to keep candidate output (it is a path, not a flag).
+- Full legacy outputs (all corpora, hours to generate) live in `.golden/legacy` (gitignored); the legacy environment is described in `tools/legacy/`.
+- pygam requires scipy<1.17 except on 3.15 (uv `override-dependencies`); newer scipy changes degenerate GAM confidence intervals.
 
 ## Architecture
 
-- **Data layout**: `annotations/references/<corpus>/` holds the original annotation sources per publication (e.g. `ismir2004/`, `krebs2013/`) plus a `jams/` folder with one `.jams` per track containing *all* known reference annotations for it. `annotations/estimates/<corpus>/<system>/<variant>/` holds estimates (one `.jams` per track, often alongside the original `.bpm.txt`). Annotations are distinguished by JAMS `annotation_metadata.version` (and `corpus`); the `annotator` sandbox may carry `bibtex` and `ref_url`, which the report uses for citations (`tempo_eval/references.bib` holds shared entries).
-- **Data path resolution**: `evaluation.get_data()` resolves `annotations/` relative to the *parent directory of the installed package*. `setup.py` ships `annotations/` as `data_files`, so this works both in an editable checkout and an installed wheel — but moving the package or annotations folder breaks it.
-- **`tempo_eval/parser/`**: one-off per-corpus scripts (`python -m tempo_eval.parser.<corpus> ...`) that read original annotations and (re)generate the `jams/` folders. Adding references to a corpus means extending its parser so it writes all annotations into the same JAMS; adding a corpus means a new parser module. Shared helpers in `parser/util.py`. See `docs/contribute.rst`.
-- **`evaluation.py`**: core library — tempo comparison functions (`equal1/2`, `pe`, `ape`, `oe`, `aoe`, `p_score`, …), `Metric` objects wrapping them (`ACC1`, `ACC2`, `PSCORE`, …), JAMS reading (`read_reference_annotations`, `read_estimate_annotations`), value extraction (tempo, MIREX-style tempo pairs+salience, tempo from beats, tags), and statistics (McNemar, t-test, tempo-variation via beat `c_var`, per-tag/per-interval subsets).
-- **`report.py`**: the large orchestrator. `print_report` → `print_corpus_report` per corpus → many `_print_*` sections. Report content is gated by `Size` (S/M/L/XL). It writes Markdown via `markdown_writer.MarkdownWriter`, renders figures via `figures.py` (matplotlib and pygal backends chosen by file extension), exports underlying data (CSV/JSON) alongside, and optionally converts to HTML.
-- **`commands.py`**: argparse entry points for the `tempo_eval` and `convert2jams` console scripts.
-- **Public API** is whatever `tempo_eval/__init__.py` re-exports; its docstring is also the Sphinx autosummary API reference, so update it when adding public functions/metrics.
-- Version lives in `tempo_eval/version.py` (read by `setup.py` and `docs/conf.py`).
+- **Data layout**: `annotations/references/<corpus>/` holds the original annotation sources per publication plus a `jams/` folder with one `.jams` per track containing *all* known reference annotations. `annotations/estimates/<corpus>/<system>/<variant>/` holds estimates. Annotations are distinguished by JAMS `annotation_metadata.version` (and `corpus`); the `annotator` sandbox may carry `bibtex` and `ref_url`, used for citations (`src/tempo_eval/references.bib` holds shared entries).
+- **Data path resolution** (`_paths.py`): `annotations/` is not packaged; it is found via `TEMPO_EVAL_ANNOTATIONS` or by walking up from the package (source checkout/editable install).
+- **`metrics.py`**: scalar comparison functions (`equal1/2`, `pe`, `ape`, `oe`, `aoe`, `p_score`, …) with exact legacy semantics, their vectorized numpy counterparts, `Metric` (evaluates all items × tolerances as arrays) and `EstimatorResults` (dict-like view over a `(n_items, n_tolerances)` array). Keep summation order and legacy NaN/None quirks — golden tests check them.
+- **`annotations.py`**: JAMS reading (`read_reference_annotations`, `read_estimate_annotations`, sorted traversal) and value extraction (tempo, MIREX-style tempo pairs+salience, tempo/c_var from beats, tags).
+- **`statistics.py`**: basic statistics, subsets (c_var thresholds, tempo intervals, tags), McNemar/t-test significance.
+- **`evaluation.py`**: facade re-exporting the above plus the `Metric` instances (`ACC1`, `ACC2`, `PSCORE`, …).
+- **`report/`**: `print_report` → `_print_corpus_report` per corpus. `_context.py` (`CorpusData` caches extracted tempi/evaluations per corpus; `ReportContext` bundles writer, size, renderer), `_sections.py` (reference/estimate sections, gated by `Size` S/M/L/XL), `_tables.py`, `_subsets.py`, `_output.py` (data export, bibtex, `FigureRenderer` process pool for `figures.py` renders and GAM fits). Markdown via `markdown_writer.MarkdownWriter`; optional HTML conversion.
+- **`parser/`**: one-off per-corpus scripts (`python -m tempo_eval.parser.<corpus> ...`) that (re)generate the `jams/` folders from original annotations; excluded from coverage. See `docs/contribute.rst`.
+- **`commands.py`**: `tempo_eval` and `convert2jams` console scripts.
+- **Public API** is whatever `tempo_eval/__init__.py` re-exports; its docstring is the Sphinx autosummary API reference.
+- Version lives in `src/tempo_eval/version.py`.
 
 ## Sibling repositories (gh-pages outputs)
 

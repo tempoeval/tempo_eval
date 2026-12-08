@@ -73,7 +73,6 @@ Reference
    :maxdepth: 1
 
    evaluation
-   parser
    changes
 
 * :ref:`genindex`
